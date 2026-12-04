@@ -1,0 +1,196 @@
+.favorites-page {
+  max-width: 1200px;
+  margin-inline: auto;
+  padding: clamp(12px, 3vw, 36px);
+  color: #2d1a1a;
+}
+
+.favorites-page .favorites-hero,
+.favorites-page .favorites-empty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+  border: 1px solid #ead5ca;
+  border-radius: 24px;
+  padding: clamp(20px, 5vw, 56px) clamp(10px, 3vw, 28px);
+  box-shadow: 0 8px 24px rgb(45 26 26 / 6%);
+}
+
+.favorites-page .favorites-hero {
+  background: linear-gradient(125deg, #f3d9da, #fff9ef 58%, #f0e2c8);
+  margin-bottom: 24px;
+}
+
+.favorites-page .favorites-hero > svg {
+  color: #936f3e;
+}
+
+.favorites-page h1,
+.favorites-page h2 {
+  font-family: "Playfair Display", Georgia, serif;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.favorites-page h1 {
+  font-size: clamp(1.8rem, 5vw, 3.5rem);
+}
+
+.favorites-page h2 {
+  font-size: 1.3rem;
+}
+
+.favorites-page .favorites-hero p,
+.favorites-page .favorites-empty p {
+  color: #75534c;
+}
+
+.favorites-page .favorites-count {
+  padding: 6px 14px;
+  border: 1px solid #dfc99f;
+  border-radius: 999px;
+  background: #fffaf3;
+  font-size: 0.85rem;
+}
+
+.favorites-page .favorites-empty {
+  background: #fffaf8;
+}
+
+.favorites-page .favorites-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  background: #f8e4e6;
+  color: #a7445a;
+}
+
+.favorites-page .favorites-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: clamp(12px, 2vw, 24px);
+}
+
+.favorites-page .favorites-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #ead5ca;
+  border-radius: 20px;
+  background: #fffaf8;
+  box-shadow: 0 6px 18px rgb(45 26 26 / 7%);
+  transition: box-shadow 180ms ease, transform 180ms ease;
+}
+
+.favorites-page .favorites-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px rgb(45 26 26 / 12%);
+}
+
+.favorites-page .favorites-card-image {
+  position: relative;
+}
+
+.favorites-page .favorites-card-image img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.favorites-page .favorites-card-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding: clamp(10px, 2vw, 20px);
+}
+
+.favorites-page .favorites-category {
+  color: #805e35;
+  font-size: 0.8rem;
+  text-transform: capitalize;
+}
+
+.favorites-page .favorites-price {
+  margin-top: auto;
+  color: #75534c;
+}
+
+.favorites-page .favorites-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #3d2421;
+  color: #fff8ef;
+  font-size: 0.875rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 180ms ease;
+}
+
+.favorites-page .favorites-action:hover {
+  background: #75473c;
+}
+
+.favorites-page .favorites-cart-count {
+  min-height: 1.2em;
+  text-align: center;
+  color: #75534c;
+  font-size: 0.75rem;
+}
+
+.favorites-heart {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #f0d8d2;
+  border-radius: 50%;
+  background: #fffaf8;
+  color: #a7445a;
+  box-shadow: 0 3px 12px rgb(45 26 26 / 18%);
+  cursor: pointer;
+  transition: transform 180ms ease, background-color 180ms ease;
+}
+
+.favorites-heart[aria-pressed="true"] {
+  background: #f8e4e6;
+}
+
+.favorites-heart[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+
+.favorites-heart:hover {
+  transform: scale(1.08);
+}
+
+.favorites-heart:focus-visible,
+.favorites-page .favorites-action:focus-visible {
+  outline: 2px solid #a7445a;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .favorites-heart,
+  .favorites-page .favorites-action,
+  .favorites-page .favorites-card {
+    transition: none;
+  }
+
+  .favorites-heart:hover,
+  .favorites-page .favorites-card:hover {
+    transform: none;
+  }
+}

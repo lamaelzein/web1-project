@@ -1,0 +1,75 @@
+import { ArrowRight, Flower2, Heart, ShoppingBag } from "lucide-react"
+import { Link } from "react-router-dom"
+import { useCart } from "../context/CartContext"
+import { useFavorites } from "../context/FavoritesContext"
+import { items } from "../data/menuItems"
+import "./Favorites.css"
+
+export default function Favorites() {
+  const { isFavorite, toggleFavorite } = useFavorites()
+  const { addToCart, cart } = useCart()
+  const savedItems = items.filter(item => isFavorite(item.id))
+
+  return (
+    <section className="favorites-page" aria-labelledby="favorites-title">
+      <header className="favorites-hero">
+        <Flower2 size={28} aria-hidden="true" />
+        <h1 id="favorites-title">My Favorites</h1>
+        <p>All the little things that make your day sweeter.</p>
+        <p className="favorites-count" role="status">
+          {savedItems.length} {savedItems.length === 1 ? "saved product" : "saved products"}
+        </p>
+      </header>
+
+      {savedItems.length === 0 ? (
+        <div className="favorites-empty">
+          <span className="favorites-empty-icon"><Heart size={30} aria-hidden="true" /></span>
+          <h2>No favorites yet</h2>
+          <p>Tap the heart on any menu item to save it here.</p>
+          <Link className="favorites-action" to="/dashboard/menu">
+            Explore Menu <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </div>
+      ) : (
+        <div className="favorites-grid">
+          {savedItems.map(item => {
+            const quantity = cart.find(cartItem => cartItem.id === item.id)?.quantity ?? 0
+
+            return (
+              <article className="favorites-card" key={item.id}>
+                <div className="favorites-card-image">
+                  <img src={item.image} alt={item.name} loading="lazy" />
+                  <button
+                    type="button"
+                    className="favorites-heart"
+                    aria-label={`Remove ${item.name} from favorites`}
+                    aria-pressed={true}
+                    onClick={() => toggleFavorite(item.id)}
+                  >
+                    <Heart size={20} aria-hidden="true" />
+                  </button>
+                </div>
+                <div className="favorites-card-content">
+                  <p className="favorites-category">{item.category}</p>
+                  <h2>{item.name}</h2>
+                  <p className="favorites-price">{item.price.toFixed(2)} $</p>
+                  <button
+                    type="button"
+                    className="favorites-action"
+                    aria-label={`Add ${item.name} to cart`}
+                    onClick={() => addToCart(item)}
+                  >
+                    <ShoppingBag size={16} aria-hidden="true" /> Add to cart
+                  </button>
+                  <p className="favorites-cart-count" role="status">
+                    {quantity > 0 && `${quantity} in cart`}
+                  </p>
+                </div>
+              </article>
+            )
+          })}
+        </div>
+      )}
+    </section>
+  )
+}

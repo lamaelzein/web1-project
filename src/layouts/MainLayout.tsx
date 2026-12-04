@@ -3,15 +3,21 @@ import { useState, useMemo } from "react"
 import { useCart } from "../context/CartContext"
 import {
   LayoutDashboard, CalendarDays, Sparkles, Info,
-  Image, BookOpen, ShoppingBag, LogOut, UserCircle, Coffee, User
+  Image, BookOpen, ShoppingBag, LogOut, UserCircle, Coffee, User, Heart
 } from "lucide-react"
 
 const navItems = [
   { to: "/dashboard",            label: "Dashboard",  icon: LayoutDashboard },
   { to: "/dashboard/profile",    label: "Profile",    icon: User            },
   { to: "/dashboard/menu",       label: "Menu",       icon: BookOpen        },
+  { to: "/dashboard/favorites",  label: "Favorites",  icon: Heart           },
   { to: "/dashboard/activities", label: "Activities", icon: Sparkles        },
   { to: "/dashboard/bookings",   label: "Bookings",   icon: CalendarDays    },
+  {
+  to: "/dashboard/table-reservations",
+  label: "Table Reservations",
+  icon: Coffee
+},
   { to: "/dashboard/gallery",    label: "Gallery",    icon: Image           },
   { to: "/dashboard/about",      label: "About Us",      icon: Info         },
 

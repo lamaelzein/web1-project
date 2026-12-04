@@ -1,40 +1,11 @@
 import { useState } from "react"
 import { useCart } from "../context/CartContext"
-import { Coffee, UtensilsCrossed, Cake, Sparkles, ShoppingBag, Plus, Minus } from "lucide-react"
+import { useFavorites } from "../context/FavoritesContext"
+import ApiTest from "./ApiTest"
+import { Coffee, UtensilsCrossed, Cake, Sparkles, ShoppingBag, Plus, Minus, Heart } from "lucide-react"
 
-import croissant from "../assets/croissant.jpg"
-import shake from "../assets/shake.jpg"
-import nescafe from "../assets/nescafe.jpg"
-import cupcake from "../assets/cupcake.jpg"
-import cookies from "../assets/cookies.jpg"
-import icedcoffee from "../assets/icedcoffee.jpg"
-import strawberry from "../assets/stawberry.jpg"
-import cheesecake from "../assets/cheesecake.jpg"
-import chocolatecake from "../assets/chocolatcake.jpg"
-import chickenAlfredo from "../assets/chickenalfredo.jpg"
-import caeserSalad from "../assets/caeserSalad.jpg"
-import avocadoToast from "../assets/avocadoToast.jpg"
-import cheeseSAndwich from "../assets/grilledSandwich.jpg"
-import chickenSandwich from "../assets/chickenSandwich.jpg"
-
-type Category = "all" | "drinks" | "food" | "desserts"
-
-const items = [
-  { id: 1,  name: "Croissant",               price: 4,  image: croissant,       category: "desserts" as Category },
-  { id: 2,  name: "Nescafe",                 price: 3,  image: nescafe,         category: "drinks"   as Category },
-  { id: 3,  name: "Iced Coffee",             price: 5,  image: icedcoffee,      category: "drinks"   as Category },
-  { id: 4,  name: "Chocolate Shake",         price: 6,  image: shake,           category: "drinks"   as Category },
-  { id: 5,  name: "Vanilla Cupcake",         price: 4,  image: cupcake,         category: "desserts" as Category },
-  { id: 6,  name: "Cookies",                 price: 3,  image: cookies,         category: "desserts" as Category },
-  { id: 7,  name: "Cheesecake",              price: 5,  image: cheesecake,      category: "desserts" as Category },
-  { id: 8,  name: "Strawberry Tart",         price: 6,  image: strawberry,      category: "desserts" as Category },
-  { id: 9,  name: "Chocolate Cake",          price: 5,  image: chocolatecake,   category: "desserts" as Category },
-  { id: 10, name: "Chicken Alfredo",         price: 12, image: chickenAlfredo,  category: "food"     as Category },
-  { id: 11, name: "Caesar Salad",            price: 8,  image: caeserSalad,     category: "food"     as Category },
-  { id: 12, name: "Avocado Toast",           price: 7,  image: avocadoToast,    category: "food"     as Category },
-  { id: 13, name: "Grilled Cheese Sandwich", price: 9,  image: cheeseSAndwich,  category: "food"     as Category },
-  { id: 14, name: "Chicken Sandwich",        price: 10, image: chickenSandwich, category: "food"     as Category },
-]
+import { items, type Category, type MenuItem } from "../data/menuItems"
+import "./Favorites.css"
 
 const filters: { label: string; value: Category; icon: React.ReactNode }[] = [
   { label: "All",      value: "all",      icon: <Sparkles size={14} />        },
@@ -47,6 +18,7 @@ type Toast = { id: number; name: string; image: string }
 
 function Menu() {
   const { addToCart, removeFromCart, updateQuantity, cart } = useCart()
+  const { isFavorite, toggleFavorite } = useFavorites()
   const [active, setActive] = useState<Category>("all")
   const [toasts, setToasts] = useState<Toast[]>([])
 
@@ -54,7 +26,7 @@ function Menu() {
 
   const getQty = (id: number) => cart.find(i => i.id === id)?.quantity ?? 0
 
-  const handleAdd = (item: typeof items[0]) => {
+  const handleAdd = (item: MenuItem) => {
     addToCart(item)
     // eslint-disable-next-line react-hooks/purity
     const toastId = Date.now()
@@ -64,11 +36,11 @@ function Menu() {
     }, 3000)
   }
 
-  const handleIncrease = (item: typeof items[0]) => {
+  const handleIncrease = (item: MenuItem) => {
     addToCart(item)
   }
 
-  const handleDecrease = (item: typeof items[0]) => {
+  const handleDecrease = (item: MenuItem) => {
     const qty = getQty(item.id)
     if (qty <= 1) removeFromCart(item.id)
     else updateQuantity(item.id, qty - 1)
@@ -76,6 +48,7 @@ function Menu() {
 
   return (
     <div style={{ minHeight: "100%", background: "#fdf6f4", padding: "32px", fontFamily: "sans-serif" }}>
+      <ApiTest />
 
       {/* Toast container — top right, large */}
       <div style={{
@@ -166,6 +139,7 @@ function Menu() {
       }}>
         {filtered.map((item) => {
           const qty = getQty(item.id)
+          const saved = isFavorite(item.id)
           return (
             <div
               key={item.id}
@@ -185,9 +159,18 @@ function Menu() {
                   loading="lazy"
                   style={{ width: "100%", height: 200, objectFit: "cover" }}
                 />
+                <button
+                  type="button"
+                  className="favorites-heart"
+                  aria-label={`Favorite ${item.name}`}
+                  aria-pressed={saved}
+                  onClick={() => toggleFavorite(item.id)}
+                >
+                  <Heart size={20} aria-hidden="true" />
+                </button>
                 {qty > 0 && (
                   <div style={{
-                    position: "absolute", top: 10, right: 10,
+                    position: "absolute", top: 10, left: 10,
                     background: "#c97b63", color: "#fff",
                     borderRadius: 999, padding: "3px 10px",
                     fontSize: 11, fontWeight: 600,
