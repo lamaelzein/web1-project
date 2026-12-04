@@ -1,267 +1,66 @@
+import { useState, type FormEvent } from "react"
+import { CalendarDays, Coffee, Users } from "lucide-react"
+import { canCancel, tableAvailable, useShop } from "../context/ShopContext"
+import type { CoffeeTable, TableReservation } from "../data/shopData"
+import "./TableReservations.css"
 
-import { useState } from "react";
-import type { FormEvent } from "react";
-import { Coffee, CalendarDays, Users } from "lucide-react";
-import "./TableReservations.css";
-
-interface CoffeeTable {
-  tableId: number;
-  tableNumber: number;
-  capacity: number;
-  name: string;
+export function ReservationList({ reservations, tables, onCancel }: {
+  reservations: TableReservation[]; tables: CoffeeTable[]; onCancel?: (id: number) => void
+}) {
+  return reservations.length ? <ul className="cafe-records">{reservations.map(row => <li key={row.reservationId}>
+    <div><strong>{tables.find(table => table.tableId === row.tableId)?.name ?? `Table ${row.tableId}`}</strong>
+    <p>{new Date(row.startAt).toLocaleString()} – {new Date(row.endAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</p>
+    <p>{row.numberOfGuests} guests</p></div><span className="cafe-tag">{row.status}</span>
+    {onCancel && canCancel(row.status, row.startAt) && <button className="cafe-button secondary" type="button"
+      onClick={() => { if (window.confirm("Cancel this table reservation?")) onCancel(row.reservationId) }}>Cancel reservation</button>}
+  </li>)}</ul> : <p>You haven’t reserved a table yet.</p>
 }
-
-interface Reservation {
-  reservationId: number;
-  tableId: number;
-  startAt: string;
-  endAt: string;
-  numberOfGuests: number;
-  status: "Pending" | "Cancelled";
-}
-
-const tables: CoffeeTable[] = [
-  { tableId: 1, tableNumber: 1, capacity: 2, name: "Cozy Corner" },
-  { tableId: 2, tableNumber: 2, capacity: 4, name: "Friends' Table" },
-  { tableId: 3, tableNumber: 3, capacity: 4, name: "Window Spot" },
-  { tableId: 4, tableNumber: 4, capacity: 6, name: "Gathering Table" },
-];
 
 export default function TableReservations() {
-  const [date, setDate] = useState("");
-  const [startTime, setStartTime] = useState("15:00");
-  const [endTime, setEndTime] = useState("17:00");
-  const [guests, setGuests] = useState(2);
-  const [selectedTable, setSelectedTable] =
-    useState<number | null>(null);
+  const { data, myReservations, reserve, cancelReservation } = useShop()
+  const [date, setDate] = useState("")
+  const [start, setStart] = useState("15:00")
+  const [end, setEnd] = useState("17:00")
+  const [guests, setGuests] = useState(2)
+  const [selected, setSelected] = useState(0)
+  const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null)
+  const startAt = `${date}T${start}`
+  const endAt = `${date}T${end}`
+  const available = (table: CoffeeTable) => table.active && guests <= table.capacity &&
+    tableAvailable(data, table.tableId, startAt, endAt)
 
-  const [reservations, setReservations] =
-    useState<Reservation[]>([]);
-
-  const [message, setMessage] = useState("");
-
-  const startAt = `${date}T${startTime}`;
-  const endAt = `${date}T${endTime}`;
-
-  function isAvailable(table: CoffeeTable) {
-    if (guests > table.capacity) {
-      return false;
-    }
-
-    return !reservations.some(
-      (r) =>
-        r.tableId === table.tableId &&
-        r.status !== "Cancelled" &&
-        startAt < r.endAt &&
-        endAt > r.startAt
-    );
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const error = reserve({ tableId: selected, numberOfGuests: guests, startAt, endAt })
+    setMessage({ error: !!error, text: error || "Your reservation request was saved." })
+    if (!error) setSelected(0)
   }
 
-  function handleReserve(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-
-    if (!date || !startTime || !endTime) {
-      setMessage("Please select a date and time.");
-      return;
-    }
-
-    if (startTime >= endTime) {
-      setMessage("End time must be after start time.");
-      return;
-    }
-
-    if (new Date(startAt) <= new Date()) {
-      setMessage("Please select a future date and time.");
-      return;
-    }
-
-    const table = tables.find(
-      (t) => t.tableId === selectedTable
-    );
-
-    if (!table || !isAvailable(table)) {
-      setMessage("Please select an available table.");
-      return;
-    }
-
-    const newReservation: Reservation = {
-      reservationId: Date.now(),
-      tableId: table.tableId,
-      startAt,
-      endAt,
-      numberOfGuests: guests,
-      status: "Pending",
-    };
-
-    setReservations((previous) => [
-      ...previous,
-      newReservation,
-    ]);
-
-    setSelectedTable(null);
-    setMessage("Your reservation was added successfully!");
-  }
-
-  function cancelReservation(id: number) {
-    setReservations((previous) =>
-      previous.map((r) =>
-        r.reservationId === id
-          ? { ...r, status: "Cancelled" }
-          : r
-      )
-    );
-
-    setMessage("Your reservation was cancelled.");
-  }
-
-  return (
-    <div className="reservation-page">
-      <div className="reservation-hero">
-        <Coffee size={38} />
-        <span>YOUR LITTLE CORNER</span>
-        <h1>Reserve Your Table</h1>
-        <p>
-          Good coffee, beautiful moments and your favorite people.
-        </p>
-      </div>
-
-      <form onSubmit={handleReserve}>
-        <div className="reservation-panel">
-          <h2><CalendarDays size={22} /> Plan your visit</h2>
-
-          <div className="reservation-fields">
-            <label>
-              Date
-              <input
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                required
-              />
-            </label>
-
-            <label>
-              Number of guests
-              <select
-                value={guests}
-                onChange={(e) => setGuests(Number(e.target.value))}
-              >
-                {[1, 2, 3, 4, 5, 6].map((n) => (
-                  <option key={n} value={n}>
-                    {n} {n === 1 ? "guest" : "guests"}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label>
-              Start time
-              <input
-                type="time"
-                value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
-                required
-              />
-            </label>
-
-            <label>
-              End time
-              <input
-                type="time"
-                value={endTime}
-                onChange={(e) => setEndTime(e.target.value)}
-                required
-              />
-            </label>
-          </div>
+  return <div className="reservation-page">
+    <header className="reservation-hero"><Coffee size={38} aria-hidden="true" /><h1>Reserve Your Table</h1>
+      <p>Good coffee, beautiful moments and your favorite people.</p></header>
+    <form onSubmit={submit}>
+      <div className="reservation-panel"><h2><CalendarDays size={22} /> Plan your visit</h2>
+        <div className="reservation-fields">
+          <label>Date<input required type="date" value={date} onChange={event => setDate(event.target.value)} /></label>
+          <label>Number of guests<input required type="number" min={1} value={guests} onChange={event => setGuests(Number(event.target.value))} /></label>
+          <label>Start time<input required type="time" value={start} onChange={event => setStart(event.target.value)} /></label>
+          <label>End time<input required type="time" value={end} onChange={event => setEnd(event.target.value)} /></label>
         </div>
-
-        <h2>Choose your favorite spot</h2>
-
-        <div className="reservation-tables">
-          {tables.map((table) => {
-            const available = isAvailable(table);
-
-            return (
-              <button
-                key={table.tableId}
-                type="button"
-                disabled={!available}
-                aria-pressed={selectedTable === table.tableId}
-                className={
-                  "reservation-table" +
-                  (selectedTable === table.tableId && available
-                    ? " selected"
-                    : "")
-                }
-                onClick={() => {
-                  setSelectedTable(table.tableId);
-                  setMessage("");
-                }}
-              >
-                <Coffee size={32} />
-                <h3>Table {table.tableNumber}</h3>
-                <p>{table.name}</p>
-
-                <span>
-                  <Users size={16} /> {table.capacity} guests
-                </span>
-
-                <small>
-                  {available ? "Available" : "Unavailable"}
-                </small>
-              </button>
-            );
-          })}
-        </div>
-
-        <button type="submit" className="reservation-submit">
-          Reserve My Table
-        </button>
-      </form>
-
-      {message && (
-        <p className="reservation-message" role="status">
-          {message}
-        </p>
-      )}
-
-      <div className="reservation-panel">
-        <h2>My Reservations</h2>
-
-        {reservations.length === 0 ? (
-          <p>You haven't reserved a table yet.</p>
-        ) : (
-          reservations.map((r) => (
-            <div
-              className="reservation-record"
-              key={r.reservationId}
-            >
-              <h3>Table {r.tableId}</h3>
-              <p>Date: {r.startAt.slice(0, 10)}</p>
-              <p>
-                Time: {r.startAt.slice(11, 16)}
-                {" - "}
-                {r.endAt.slice(11, 16)}
-              </p>
-              <p>Guests: {r.numberOfGuests}</p>
-              <p>Status: {r.status}</p>
-
-              {r.status !== "Cancelled" && (
-                <button
-                  type="button"
-                  className="reservation-cancel"
-                  onClick={() =>
-                    cancelReservation(r.reservationId)
-                  }
-                >
-                  Cancel Reservation
-                </button>
-              )}
-            </div>
-          ))
-        )}
       </div>
-    </div>
-  );
+      <h2>Choose your favorite spot</h2>
+      <div className="reservation-tables">{data.tables.filter(table => table.active).map(table => <button
+        key={table.tableId} type="button" aria-pressed={selected === table.tableId && available(table)}
+        className={`reservation-table${selected === table.tableId && available(table) ? " selected" : ""}`}
+        disabled={!available(table)} onClick={() => setSelected(table.tableId)}>
+        <Coffee size={28} /><h3>Table {table.tableNumber}</h3><p>{table.name}</p>
+        <span><Users size={16} /> {table.capacity} guests</span><small>{available(table) ? "Available" : "Unavailable"}</small>
+      </button>)}</div>
+      <button className="reservation-submit">Reserve My Table</button>
+    </form>
+    {message && <p className="reservation-message" role={message.error ? "alert" : "status"}>{message.text}</p>}
+    <section className="reservation-panel"><h2>My Reservations</h2>
+      <ReservationList reservations={myReservations} tables={data.tables} onCancel={cancelReservation} />
+    </section>
+  </div>
 }

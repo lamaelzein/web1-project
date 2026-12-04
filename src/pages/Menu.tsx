@@ -1,36 +1,48 @@
 import { useState } from "react"
 import { useCart } from "../context/CartContext"
 import { useFavorites } from "../context/FavoritesContext"
-import ApiTest from "./ApiTest"
+import { useShop } from "../context/ShopContext"
 import ProductReviews, { ProductRating } from "./ProductReviews"
 import { Coffee, UtensilsCrossed, Cake, Sparkles, ShoppingBag, Plus, Minus, Heart } from "lucide-react"
 
-import { items, type Category, type MenuItem } from "../data/menuItems"
+import type { MenuItem } from "../data/menuItems"
 import "./Favorites.css"
 
-const filters: { label: string; value: Category; icon: React.ReactNode }[] = [
-  { label: "All",      value: "all",      icon: <Sparkles size={14} />        },
-  { label: "Drinks",   value: "drinks",   icon: <Coffee size={14} />          },
-  { label: "Food",     value: "food",     icon: <UtensilsCrossed size={14} /> },
-  { label: "Desserts", value: "desserts", icon: <Cake size={14} />            },
-]
+const filterIcons: Record<number, React.ReactNode> = {
+  1: <Coffee size={14} />,
+  2: <UtensilsCrossed size={14} />,
+  3: <Cake size={14} />,
+}
 
 type Toast = { id: number; name: string; image: string }
 
 function Menu() {
   const { addToCart, removeFromCart, updateQuantity, cart } = useCart()
   const { isFavorite, toggleFavorite } = useFavorites()
-  const [active, setActive] = useState<Category>("all")
+  const { data } = useShop()
+  const [active, setActive] = useState(0)
+  const [query, setQuery] = useState("")
+  const [collection, setCollection] = useState("All")
   const [toasts, setToasts] = useState<Toast[]>([])
   const [reviewProduct, setReviewProduct] = useState<MenuItem | null>(null)
 
-  const filtered = active === "all" ? items : items.filter(i => i.category === active)
+  const filtered = data.products.filter(item =>
+    (active === 0 || item.categoryId === active) &&
+    (collection === "All" || item.featured === collection) &&
+    item.name.toLowerCase().includes(query.trim().toLowerCase()))
+  const categories = [
+    { value: 0, label: "All", icon: <Sparkles size={14} /> },
+    ...data.menuCategories.map(category => ({
+      icon: filterIcons[category.id],
+      label: category.name.charAt(0).toUpperCase() + category.name.slice(1),
+      value: category.id,
+    })),
+  ]
 
   const getQty = (id: number) => cart.find(i => i.id === id)?.quantity ?? 0
 
   const handleAdd = (item: MenuItem) => {
     addToCart(item)
-    // eslint-disable-next-line react-hooks/purity
     const toastId = Date.now()
     setToasts(prev => [...prev, { id: toastId, name: item.name, image: item.image }])
     setTimeout(() => {
@@ -49,8 +61,7 @@ function Menu() {
   }
 
   return (
-    <div style={{ minHeight: "100%", background: "#fdf6f4", padding: "32px", fontFamily: "sans-serif" }}>
-      <ApiTest />
+    <div className="cafe-page cafe-menu">
       {reviewProduct && <ProductReviews item={reviewProduct} onClose={() => setReviewProduct(null)} />}
 
       {/* Toast container — top right, large */}
@@ -105,18 +116,38 @@ function Menu() {
       `}</style>
 
       {/* Header */}
-      <h1 style={{ fontSize: 26, fontWeight: 500, color: "#3d1f1a", textAlign: "center", margin: "0 0 6px" }}>
+      <header className="cafe-intro"><h1>
         Our Menu
       </h1>
-      <p style={{ textAlign: "center", color: "#b08070", fontSize: 14, margin: "0 0 28px" }}>
-        Picked with love for our girls
-      </p>
+      <p>Handcrafted drinks, comforting bites and something sweet.</p></header>
+
+      {collection === "All" && !query.trim() && active === 0 && (
+        <div className="cafe-grid cafe-details">
+          {(["Recommended", "Bestseller"] as const).map(group => {
+            const selections = data.products.filter(item => item.available !== false && item.featured === group)
+            const title = group === "Bestseller" ? "Bestsellers" : group
+            return selections.length > 0 && <section className="cafe-panel" key={group}>
+              <h2>{title}</h2>
+              <p>{selections.map(item => item.name).join(" · ")}</p>
+              <button type="button" className="cafe-button secondary" onClick={() => setCollection(group)}>Browse {title.toLowerCase()}</button>
+            </section>
+          })}
+        </div>
+      )}
+
+      <div className="cafe-toolbar">
+        <label>Search products<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>
+        <label>Collection<select value={collection} onChange={event => setCollection(event.target.value)}>
+          <option value="All">All products</option><option value="Recommended">Recommended</option><option value="Bestseller">Bestsellers</option>
+        </select></label>
+      </div>
 
       {/* Filter tabs */}
-      <div style={{ display: "flex", justifyContent: "center", gap: 8, marginBottom: 32 }}>
-        {filters.map(({ label, value, icon }) => (
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 8, marginBottom: 24 }}>
+        {categories.map(({ label, value, icon }) => (
           <button
             key={value}
+            aria-pressed={active === value}
             onClick={() => setActive(value)}
             style={{
               display: "flex", alignItems: "center", gap: 6,
@@ -135,9 +166,10 @@ function Menu() {
       </div>
 
       {/* Grid */}
+      {!filtered.length && <p>No products match your search.</p>}
       <div style={{
         display: "grid",
-        gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
+        gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 230px), 1fr))",
         gap: 20,
       }}>
         {filtered.map((item) => {
@@ -158,7 +190,7 @@ function Menu() {
               <div style={{ position: "relative" }}>
                 <img
                   src={item.image}
-                  alt={item.name}
+                  alt={item.sampleImage ? "Illustrative product photo" : item.name}
                   loading="lazy"
                   style={{ width: "100%", height: 200, objectFit: "cover" }}
                 />
@@ -190,6 +222,9 @@ function Menu() {
                   {item.name}
                 </h2>
                 <ProductRating menuItemId={item.id} />
+                <p className="cafe-tag">{item.available === false ? "Unavailable" : "Available"}</p>
+                {item.description && <p>{item.description}</p>}
+                {item.sampleImage && <small>Illustrative photo</small>}
                 <button
                   type="button"
                   className="product-review-trigger"
@@ -206,6 +241,7 @@ function Menu() {
                 {/* Add to cart button OR quantity control */}
                 {qty === 0 ? (
                   <button
+                    disabled={item.available === false}
                     onClick={() => handleAdd(item)}
                     style={{
                       width: "100%", padding: "9px 0",
@@ -246,6 +282,7 @@ function Menu() {
                       {qty}
                     </span>
                     <button
+                      disabled={item.available === false}
                       onClick={() => handleIncrease(item)}
                       style={{
                         width: 44, height: "100%",

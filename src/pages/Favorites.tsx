@@ -2,14 +2,15 @@ import { ArrowRight, Flower2, Heart, ShoppingBag } from "lucide-react"
 import { Link } from "react-router-dom"
 import { useCart } from "../context/CartContext"
 import { useFavorites } from "../context/FavoritesContext"
-import { items } from "../data/menuItems"
+import { useShop } from "../context/ShopContext"
 import { ProductRating } from "./ProductReviews"
 import "./Favorites.css"
 
 export default function Favorites() {
   const { isFavorite, toggleFavorite } = useFavorites()
   const { addToCart, cart } = useCart()
-  const savedItems = items.filter(item => isFavorite(item.id))
+  const { data } = useShop()
+  const savedItems = data.products.filter(item => isFavorite(item.id))
 
   return (
     <section className="favorites-page" aria-labelledby="favorites-title">
@@ -39,7 +40,7 @@ export default function Favorites() {
             return (
               <article className="favorites-card" key={item.id}>
                 <div className="favorites-card-image">
-                  <img src={item.image} alt={item.name} loading="lazy" />
+                  <img src={item.image} alt={item.sampleImage ? "Illustrative product photo" : item.name} loading="lazy" />
                   <button
                     type="button"
                     className="favorites-heart"
@@ -51,17 +52,18 @@ export default function Favorites() {
                   </button>
                 </div>
                 <div className="favorites-card-content">
-                  <p className="favorites-category">{item.category}</p>
+                  <p className="favorites-category">{data.menuCategories.find(category => category.id === item.categoryId)?.name}</p>
                   <h2>{item.name}</h2>
                   <ProductRating menuItemId={item.id} />
                   <p className="favorites-price">{item.price.toFixed(2)} $</p>
                   <button
                     type="button"
                     className="favorites-action"
+                    disabled={item.available === false}
                     aria-label={`Add ${item.name} to cart`}
                     onClick={() => addToCart(item)}
                   >
-                    <ShoppingBag size={16} aria-hidden="true" /> Add to cart
+                    <ShoppingBag size={16} aria-hidden="true" /> {item.available === false ? "Unavailable" : "Add to cart"}
                   </button>
                   <p className="favorites-cart-count" role="status">
                     {quantity > 0 && `${quantity} in cart`}

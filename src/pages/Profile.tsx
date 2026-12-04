@@ -1,14 +1,40 @@
 import { useState } from "react"
-import { useCart } from "../context/CartContext"
+import { COUPON_POINTS, useCart } from "../context/CartContext"
+import { useShop } from "../context/ShopContext"
+import { BookingList } from "./Booking"
+import { ReservationList } from "./TableReservations"
 import { Mail, Edit3, Check, X, Star, Ticket, ShoppingBag, TrendingUp } from "lucide-react"
 
-function Profile() {
-  const { points, coupons, history } = useCart()
+interface ProfileDetails {
+  firstName: string
+  lastName: string
+  email: string
+}
 
-  const [user, setUser] = useState(() => {
-    try { return JSON.parse(localStorage.getItem("user") || "{}") }
-    catch { return {} }
-  })
+function readStoredProfile(): Record<string, unknown> {
+  try {
+    const profile: unknown = JSON.parse(localStorage.getItem("user") ?? "null")
+    if (typeof profile === "object" && profile !== null && !Array.isArray(profile)) {
+      return profile as Record<string, unknown>
+    }
+  } catch { /* Keep the profile editable if local data is malformed. */ }
+  return {}
+}
+
+function readProfileDetails(): ProfileDetails {
+  const profile = readStoredProfile()
+  return {
+    firstName: typeof profile.firstName === "string" ? profile.firstName : "",
+    lastName: typeof profile.lastName === "string" ? profile.lastName : "",
+    email: typeof profile.email === "string" ? profile.email : "",
+  }
+}
+
+function Profile() {
+  const { points, coupons, history, loyaltyTransactions } = useCart()
+  const { data, myBookings, myReservations } = useShop()
+
+  const [user, setUser] = useState(readProfileDetails)
 
   const [editing, setEditing] = useState(false)
   const [form, setForm] = useState({ firstName: user.firstName || "", lastName: user.lastName || "" })
@@ -17,12 +43,15 @@ function Profile() {
   const handleSave = () => {
     const updatedUser = { ...user, firstName: form.firstName, lastName: form.lastName }
     // Update in users array
-    const users = JSON.parse(localStorage.getItem("users") || "[]")
-    const updatedUsers = users.map((u: { email: string }) =>
-      u.email === user.email ? { ...u, firstName: form.firstName, lastName: form.lastName } : u
+    const stored: unknown = JSON.parse(localStorage.getItem("users") || "[]")
+    if (!Array.isArray(stored)) return
+    const users: unknown[] = stored
+    const updatedUsers = users.map(entry =>
+      entry && typeof entry === "object" && "email" in entry && entry.email === user.email
+        ? { ...entry, firstName: form.firstName, lastName: form.lastName } : entry
     )
     localStorage.setItem("users", JSON.stringify(updatedUsers))
-    localStorage.setItem("user", JSON.stringify(updatedUser))
+    localStorage.setItem("user", JSON.stringify({ ...readStoredProfile(), ...updatedUser }))
     setUser(updatedUser)
     setEditing(false)
     setSaved(true)
@@ -31,7 +60,8 @@ function Profile() {
 
   const totalSpent = history.reduce((s, o) => s + o.total, 0)
   const availableCoupons = coupons.filter(c => !c.used)
-  const pointsToNext = 500 - (points % 500)
+  const progressPoints = points % COUPON_POINTS
+  const pointsToNext = COUPON_POINTS - progressPoints
 
   const inputStyle = {
     padding: "9px 12px", fontSize: 14,
@@ -53,7 +83,7 @@ function Profile() {
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
 
           {/* Avatar + name card */}
-          <div style={{
+    <div className="cafe-profile" style={{
             background: "#fff", border: "0.5px solid #f0d8d2",
             borderRadius: 16, padding: "24px 20px",
           }}>
@@ -82,16 +112,18 @@ function Profile() {
             {editing ? (
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 <div>
-                  <label style={{ fontSize: 12, color: "#b08070", display: "block", marginBottom: 4 }}>First name</label>
+                  <label htmlFor="profile-first-name" style={{ fontSize: 12, color: "#b08070", display: "block", marginBottom: 4 }}>First name</label>
                   <input
+                    id="profile-first-name"
                     style={inputStyle}
                     value={form.firstName}
                     onChange={e => setForm(f => ({ ...f, firstName: e.target.value }))}
                   />
                 </div>
                 <div>
-                  <label style={{ fontSize: 12, color: "#b08070", display: "block", marginBottom: 4 }}>Last name</label>
+                  <label htmlFor="profile-last-name" style={{ fontSize: 12, color: "#b08070", display: "block", marginBottom: 4 }}>Last name</label>
                   <input
+                    id="profile-last-name"
                     style={inputStyle}
                     value={form.lastName}
                     onChange={e => setForm(f => ({ ...f, lastName: e.target.value }))}
@@ -162,11 +194,11 @@ function Profile() {
           <div style={{ background: "#fff", border: "0.5px solid #f0d8d2", borderRadius: 12, padding: "16px 18px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
               <p style={{ fontSize: 13, fontWeight: 500, color: "#3d1f1a", margin: 0 }}>Points progress</p>
-              <span style={{ fontSize: 12, color: "#c97b63", fontWeight: 500 }}>{points} / {Math.ceil(points / 500) * 500} pts</span>
+              <span style={{ fontSize: 12, color: "#c97b63", fontWeight: 500 }}>{progressPoints} / {COUPON_POINTS} pts</span>
             </div>
             <div style={{ background: "#fceee9", borderRadius: 999, height: 8, overflow: "hidden", marginBottom: 6 }}>
               <div style={{
-                width: `${((500 - pointsToNext) / 500) * 100}%`,
+                width: `${(progressPoints / COUPON_POINTS) * 100}%`,
                 height: "100%", background: "#c97b63", borderRadius: 999,
                 transition: "width 0.4s",
               }} />
@@ -221,7 +253,8 @@ function Profile() {
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
                     <div>
                       <p style={{ fontSize: 12, fontWeight: 500, color: "#3d1f1a", margin: "0 0 2px" }}>{order.id}</p>
-                      <p style={{ fontSize: 11, color: "#b08070", margin: 0 }}>{order.date}</p>
+                      <p style={{ fontSize: 11, color: "#b08070", margin: 0 }}>{order.date.includes("T") ? new Date(order.date).toLocaleString() : order.date}</p>
+                      <p>{order.status ?? "Completed"}{order.payment && ` · ${order.payment.method}: ${order.payment.status}`}</p>
                     </div>
                     <div style={{ textAlign: "right" }}>
                       <p style={{ fontSize: 15, fontWeight: 500, color: "#c97b63", margin: "0 0 2px" }}>
@@ -267,6 +300,20 @@ function Profile() {
             </div>
           )}
         </div>
+      </div>
+      <div className="cafe-grid cafe-details">
+        <section className="cafe-panel"><h2>Activity booking history</h2><BookingList bookings={myBookings} /></section>
+        <section className="cafe-panel"><h2>Table reservation history</h2><ReservationList reservations={myReservations} tables={data.tables} /></section>
+        <section className="cafe-panel"><h2>Previously used coupons</h2>
+          {coupons.some(coupon => coupon.used) ? <ul>{coupons.filter(coupon => coupon.used).map(coupon => <li key={coupon.code}>{coupon.code} · ${coupon.value}</li>)}</ul> : <p>No used coupons.</p>}
+        </section>
+        <section className="cafe-panel"><h2>Loyalty transaction history</h2>
+          {!loyaltyTransactions.length && <p>No loyalty transactions yet.</p>}
+          <ul>{loyaltyTransactions.map(transaction => <li key={transaction.id}>
+            {transaction.date.includes("T") ? new Date(transaction.date).toLocaleDateString() : transaction.date}
+            {" · "}{transaction.points > 0 ? `+${transaction.points} points earned` : `${transaction.points} points exchanged`}
+          </li>)}</ul>
+        </section>
       </div>
     </div>
   )

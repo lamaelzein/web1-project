@@ -1,59 +1,40 @@
 # Soukoun Coffee Shop
 
-Soukoun Coffee Shop is upgrading from a Web 1 frontend to a complete Web 2 full-stack university project. Implement each feature separately.
+Soukoun is a React, TypeScript and Vite storefront for a university Web 2 project. The planned backend uses ASP.NET Core Web API, EF Core Code First and SQL Server. Run `npm run dev` from this folder and open `http://localhost:5174`. Run `npm run build` and `npm run lint` before handing off frontend changes.
 
-## Web 2 stack
+## Structure
 
-- Use React and TypeScript for the frontend.
-- Use ASP.NET Core Web API for the backend.
-- Use Entity Framework Core Code First with SQL Server. Manage database schema changes through EF Core migrations.
+- `src/App.tsx` groups the existing protected customer routes and adds Events and Contact. `src/layouts/MainLayout.tsx` holds the responsive customer navigation.
+- `src/pages` contains customer pages and shared page, dialog, booking and reservation components. `Admin.tsx`, `AdminCatalog.tsx`, `AdminOperations.tsx`, `AdminStock.tsx` and `AdminEditor.tsx` implement the separate development preview.
+- `src/data/menuItems.ts` holds the shared product seed. `src/data/shopData.ts` contains the business interfaces, sample sessions, website content and table seed. Sample dates are generated relative to the browser session. Existing local photos are reused. Illustrative product photos are explicitly labeled.
+- `src/context/ShopContext.tsx` shares the editable catalog, sessions, bookings, tables, reservations, suppliers, purchases, recipes and website content. Customer views scope private data by the existing signed-in email.
+- `src/context/CartContext.tsx` uses the existing per-customer browser data key for cart, order and coupon records. Legacy bookings and custom activities are read from their existing keys. New operational and content changes use temporary React state. A session booking in a restored cart must still exist and be eligible at checkout. Otherwise remove it and rebook.
+- `FavoritesContext` and `ReviewsContext` share state inside the protected shell and reset on logout or reload. The existing login, registration, route protection and AuthContext behavior are preserved.
+- `src/App.css` carries common storefront and admin styles alongside existing feature CSS. Keep Soukoun's coffee brown, terracotta rose, cream and blush palette, Playfair Display headings, local imagery, responsive layouts and Lucide icons.
+- `src/api`, the backend URL in `.env.local` and the existing connection settings are reserved for future API integration. The temporary menu API test was removed.
 
-## Project rules
+## Development preview and data rules
 
-- Preserve Soukoun's original website identity and existing functionality as the project evolves.
-- Write simple TypeScript. Do not declare any type as `any`.
-- Avoid unnecessary folders, files, and packages. Reuse the existing project structure where practical.
-- Use only free tools and services. Avoid paid templates and unnecessary packages.
-- Work in small steps and explain every important code change, including what changed and why.
+- Sign in through the local customer login, then open **Admin preview** or visit `/admin-preview` on the Vite dev server. The route and lazy-loaded admin modules are excluded from production. This is a simulation and grants no backend authorization.
+- Admin preview totals and private records use the signed-in account only. Product, activity, capacity and website editing use the shared in-tab demonstration data. Simulated account deactivation changes the preview status only.
+- The preview moves activity catalog editing into Activities management and allows archiving while preserving associated history. Customer activity bookings still go through the existing cart and checkout.
+- Cash stays pending until simulated receipt. Simulated card checkout collects no card details. Order line prices are snapshots. Completed, paid orders earn five points per whole dollar of actual payment. Each 500 points exchanges automatically for one $20 coupon. Existing legacy order snapshots remain readable.
+- Keep product, session, table and content IDs stable. Use the existing auth email as the temporary account foreign key, replacing it with a user ID once the API supplies one. Keep TypeScript strict in practice and do not use `any`, paid services or additional packages for routine features.
+- Business contact fields are editable source placeholders in `ShopUI.tsx`. Example hours are shared and editable in the development preview. Contact messages remain in the tab and are never delivered externally.
 
-## Design requirements
+## Future database relationships
 
-- Use warm coffee brown, creamy beige, soft blush pink, and subtle gold.
-- Create an elegant, cozy, feminine, and professional coffee shop experience with expressive typography, rounded cards, soft shadows, floral details, and subtle animations.
-- Make all pages responsive.
-- Keep the existing images and build on the existing CSS and Lucide icons.
+| Tables | Frontend relationship |
+| --- | --- |
+| Roles, Users | The preview displays the customer role. Private records use the account email until JWT and server user IDs are available. |
+| Categories, MenuItems, Ingredients, MenuItemIngredients | Products reference a category ID. Recipe rows relate a product ID to an ingredient ID and store a quantity in the ingredient's unit. |
+| Suppliers, StockPurchases, StockPurchaseItems | A purchase references a supplier. Its lines reference ingredients and store quantity and unit cost. |
+| ActivityCategories, Activities, ActivitySessions, Bookings | An activity references its category. Sessions reference activities. Bookings reference sessions and accounts and keep display and price snapshots for history. |
+| Carts, CartItems, Orders, OrderItems, Payments | Account carts contain product or booking lines. Checkout produces an order with immutable line-price snapshots and a related payment. |
+| Coupons, LoyaltyTransactions | Coupons are account-scoped and redeemed at checkout. Transaction history is derived from awarded orders and generated coupons. |
+| CoffeeTables, TableReservations | Reservations reference a table and account and reserve a time interval. |
+| Favorites, Reviews | Product IDs link both features to menu items. Reviews additionally carry the author ID. |
+| GalleryCategories, GalleryImages | Images reference a gallery category. |
+| ContactMessages, FAQs, Announcements, OpeningHours | Shared website data supplies the storefront; messages carry an account key for privacy. |
 
-## Current baseline
-
-- The frontend already uses React, TypeScript, Vite, and React Router. It includes registration and login, a customer dashboard, a menu, a cart and checkout, loyalty rewards and coupons, activity bookings, a profile with order history, a gallery, and an About page.
-- The current flows use `localStorage` for account and sign-in state, profile data, cart and order history, loyalty rewards, and activity data. An Axios client and a DummyJSON login service are present. The login page currently uses browser storage.
-- The frontend runs at `http://localhost:5174` and connects to the ASP.NET Core Web API. The temporary `ApiTest.tsx` component is rendered at the top of the Menu page and requests `GET /api/menuitems` using `import.meta.env.VITE_API_URL`.
-- Shared styles live in `src/index.css` and `src/App.css`. The protected customer pages use `MainLayout` and `ProtectedRoute`.
-
-## Current scope
-
-- Review the frontend and update this document only. Defer page and feature implementation to separate requests.
-- Keep authentication, routing, `localStorage`, API configuration, and existing functionality intact during this review. Keep `ApiTest.tsx` in place.
-
-## Planned customer features
-
-- Table reservations
-- Favorites
-- Product ratings and reviews
-- Activity sessions
-- Events and announcements
-- Contact and FAQs
-- Order history
-- Loyalty points and coupons
-
-## Planned admin features
-
-- Dashboard and statistics
-- Menu management
-- Activity and booking management
-- Orders and payments
-- Ingredients and inventory
-- Suppliers and stock purchases
-- Coffee table reservations
-- Customer management
-- Gallery and website content management
+Future APIs must provide persistent CRUD, real authentication and admin authorization, durable media, transactional booking and reservation capacity, order and payment reconciliation, loyalty accounting, and server-backed reporting. Keep existing flows intact when wiring them. Do not change SQL Server, Visual Studio or the backend from a frontend-only task.

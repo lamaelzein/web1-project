@@ -7,36 +7,58 @@ import icedcoffee from "../assets/icedcoffee.jpg"
 import strawberry from "../assets/stawberry.jpg"
 import cheesecake from "../assets/cheesecake.jpg"
 import chocolatecake from "../assets/chocolatcake.jpg"
-import chickenAlfredo from "../assets/chickenalfredo.jpg"
+import chickenAlfredo from "../assets/chickenAlfredo.jpg"
 import caeserSalad from "../assets/caeserSalad.jpg"
 import avocadoToast from "../assets/avocadoToast.jpg"
 import cheeseSAndwich from "../assets/grilledSandwich.jpg"
 import chickenSandwich from "../assets/chickenSandwich.jpg"
 
-export type ProductCategory = "drinks" | "food" | "desserts"
-export type Category = "all" | ProductCategory
+export const menuCategories = [{ id: 1, name: "drinks" }, { id: 2, name: "food" }, { id: 3, name: "desserts" }]
 
 export interface MenuItem {
   id: number
   name: string
   price: number
   image: string
-  category: ProductCategory
+  categoryId: number
+  description?: string
+  available?: boolean
+  featured?: "Recommended" | "Bestseller"
+  sampleImage?: boolean
 }
 
 export const items: MenuItem[] = [
-  { id: 1,  name: "Croissant",               price: 4,  image: croissant,       category: "desserts" },
-  { id: 2,  name: "Nescafe",                 price: 3,  image: nescafe,         category: "drinks"   },
-  { id: 3,  name: "Iced Coffee",             price: 5,  image: icedcoffee,      category: "drinks"   },
-  { id: 4,  name: "Chocolate Shake",         price: 6,  image: shake,           category: "drinks"   },
-  { id: 5,  name: "Vanilla Cupcake",         price: 4,  image: cupcake,         category: "desserts" },
-  { id: 6,  name: "Cookies",                 price: 3,  image: cookies,         category: "desserts" },
-  { id: 7,  name: "Cheesecake",              price: 5,  image: cheesecake,      category: "desserts" },
-  { id: 8,  name: "Strawberry Tart",         price: 6,  image: strawberry,      category: "desserts" },
-  { id: 9,  name: "Chocolate Cake",          price: 5,  image: chocolatecake,   category: "desserts" },
-  { id: 10, name: "Chicken Alfredo",         price: 12, image: chickenAlfredo,  category: "food"     },
-  { id: 11, name: "Caesar Salad",            price: 8,  image: caeserSalad,     category: "food"     },
-  { id: 12, name: "Avocado Toast",           price: 7,  image: avocadoToast,    category: "food"     },
-  { id: 13, name: "Grilled Cheese Sandwich", price: 9,  image: cheeseSAndwich,  category: "food"     },
-  { id: 14, name: "Chicken Sandwich",        price: 10, image: chickenSandwich, category: "food"     },
+  { id: 1,  name: "Croissant",               price: 4,  image: croissant,       categoryId: 3 },
+  { id: 2,  name: "Nescafe",                 price: 3,  image: nescafe,         categoryId: 1   },
+  { id: 3,  name: "Iced Coffee",             price: 5,  image: icedcoffee,      categoryId: 1   },
+  { id: 4,  name: "Chocolate Shake",         price: 6,  image: shake,           categoryId: 1   },
+  { id: 5,  name: "Vanilla Cupcake",         price: 4,  image: cupcake,         categoryId: 3 },
+  { id: 6,  name: "Cookies",                 price: 3,  image: cookies,         categoryId: 3 },
+  { id: 7,  name: "Cheesecake",              price: 5,  image: cheesecake,      categoryId: 3 },
+  { id: 8,  name: "Strawberry Tart",         price: 6,  image: strawberry,      categoryId: 3 },
+  { id: 9,  name: "Chocolate Cake",          price: 5,  image: chocolatecake,   categoryId: 3 },
+  { id: 10, name: "Chicken Alfredo",         price: 12, image: chickenAlfredo,  categoryId: 2     },
+  { id: 11, name: "Caesar Salad",            price: 8,  image: caeserSalad,     categoryId: 2     },
+  { id: 12, name: "Avocado Toast",           price: 7,  image: avocadoToast,    categoryId: 2     },
+  { id: 13, name: "Grilled Cheese Sandwich", price: 9,  image: cheeseSAndwich,  categoryId: 2     },
+  { id: 14, name: "Chicken Sandwich",        price: 10, image: chickenSandwich, categoryId: 2     },
+  { id: 15, name: "Spanish Latte", price: 5.5, image: icedcoffee, categoryId: 1, description: "Espresso, milk and a silky touch of condensed milk.", featured: "Bestseller", sampleImage: true },
+  { id: 16, name: "Matcha Latte", price: 5.75, image: shake, categoryId: 1, description: "Whisked green tea with your choice of milk.", sampleImage: true },
+  { id: 17, name: "Cappuccino", price: 4.5, image: nescafe, categoryId: 1, description: "Espresso under a thick layer of steamed milk foam.", featured: "Recommended", sampleImage: true },
+  { id: 18, name: "Caramel Macchiato", price: 5.75, image: icedcoffee, categoryId: 1, description: "Vanilla milk layered with espresso and caramel.", sampleImage: true },
+  { id: 19, name: "Hot Chocolate", price: 4.75, image: nescafe, categoryId: 1, description: "Dark chocolate melted into warm milk.", sampleImage: true },
+  { id: 20, name: "Strawberry Matcha", price: 6.5, image: shake, categoryId: 1, description: "Iced matcha over house-style strawberry purée.", sampleImage: true },
+  { id: 21, name: "Fresh Orange Juice", price: 4.5, image: shake, categoryId: 1, description: "Freshly pressed oranges served over ice.", sampleImage: true },
+  { id: 22, name: "Iced Vanilla Latte", price: 5.5, image: icedcoffee, categoryId: 1, description: "Chilled espresso with milk and vanilla syrup.", sampleImage: true },
+  { id: 23, name: "Halloumi Sandwich", price: 8.5, image: cheeseSAndwich, categoryId: 2, description: "Grilled halloumi, tomato and mint on toasted bread.", sampleImage: true },
+  { id: 24, name: "Turkey and Cheese Sandwich", price: 9, image: chickenSandwich, categoryId: 2, description: "Smoked turkey and melted cheese with mustard.", sampleImage: true },
+  { id: 25, name: "French Toast", price: 8.5, image: avocadoToast, categoryId: 2, description: "Brioche with cinnamon, berries and maple syrup.", sampleImage: true },
+  { id: 26, name: "Breakfast Croissant", price: 7, image: croissant, categoryId: 2, description: "Buttery croissant with egg and cheddar.", sampleImage: true },
+  { id: 27, name: "Chicken Wrap", price: 9.5, image: chickenSandwich, categoryId: 2, description: "Grilled chicken, greens and lemon dressing.", sampleImage: true },
+  { id: 28, name: "Pancakes", price: 8, image: cupcake, categoryId: 2, description: "Fluffy buttermilk pancakes with berries.", sampleImage: true },
+  { id: 29, name: "Tiramisu", price: 6.5, image: chocolatecake, categoryId: 3, description: "Espresso-soaked sponge, mascarpone and cocoa.", featured: "Recommended", sampleImage: true },
+  { id: 30, name: "Cinnamon Roll", price: 4.5, image: croissant, categoryId: 3, description: "Warm cinnamon swirl with vanilla glaze.", sampleImage: true },
+  { id: 31, name: "Brownies", price: 4.5, image: chocolatecake, categoryId: 3, description: "Fudgy dark chocolate brownie squares.", sampleImage: true },
+  { id: 32, name: "Lotus Cheesecake", price: 6.5, image: cheesecake, categoryId: 3, description: "Creamy cheesecake on a caramel biscuit crust.", featured: "Bestseller", sampleImage: true },
+  { id: 33, name: "Chocolate Cookies", price: 3.5, image: cookies, categoryId: 3, description: "Soft-baked cookies with dark chocolate chunks.", sampleImage: true },
 ]

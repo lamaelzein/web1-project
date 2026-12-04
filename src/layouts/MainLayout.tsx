@@ -3,7 +3,7 @@ import { useState, useMemo } from "react"
 import { useCart } from "../context/CartContext"
 import {
   LayoutDashboard, CalendarDays, Sparkles, Info,
-  Image, BookOpen, ShoppingBag, LogOut, UserCircle, Coffee, User, Heart
+  Image, BookOpen, ShoppingBag, LogOut, UserCircle, Coffee, User, Heart, PartyPopper, Mail, Menu
 } from "lucide-react"
 
 const navItems = [
@@ -19,6 +19,8 @@ const navItems = [
   icon: Coffee
 },
   { to: "/dashboard/gallery",    label: "Gallery",    icon: Image           },
+  { to: "/dashboard/events",     label: "Events",     icon: PartyPopper      },
+  { to: "/dashboard/contact",    label: "Contact",    icon: Mail             },
   { to: "/dashboard/about",      label: "About Us",      icon: Info         },
 
 ]
@@ -28,6 +30,7 @@ const MainLayout = () => {
   const location = useLocation()
   const { cart, points, coupons, history } = useCart()
   const [showProfile, setShowProfile] = useState(false)
+  const [showNavigation, setShowNavigation] = useState(false)
 
   const cartCount = cart.reduce((s, i) => s + i.quantity, 0)
 
@@ -52,7 +55,7 @@ const MainLayout = () => {
   }
 
   return (
-    <div style={{ display: "flex", height: "100vh", fontFamily: "sans-serif" }}>
+    <div className="cafe-shell" data-nav-open={showNavigation} style={{ display: "flex", height: "100vh", fontFamily: "sans-serif" }}>
       <aside style={{ width: "220px", background: "#2d1a1a", display: "flex", flexDirection: "column" }}>
 
         {/* Brand row */}
@@ -79,6 +82,8 @@ const MainLayout = () => {
 
           <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
             {/* Cart icon */}
+            <button type="button" className="cafe-mobile-nav" aria-expanded={showNavigation} aria-controls="customer-navigation"
+              aria-label="Toggle navigation" onClick={() => setShowNavigation(open => !open)}><Menu size={19} /></button>
             <Link to="/dashboard/cart" title="Cart" style={{
               position: "relative", width: 32, height: 32, borderRadius: 8,
               display: "flex", alignItems: "center", justifyContent: "center",
@@ -190,11 +195,11 @@ const MainLayout = () => {
         )}
 
         {/* Nav */}
-        <nav style={{ flex: 1, padding: "10px 8px", display: "flex", flexDirection: "column", gap: 1, overflowY: "auto" }}>
+        <nav id="customer-navigation" style={{ flex: 1, padding: "10px 8px", display: "flex", flexDirection: "column", gap: 1, overflowY: "auto" }}>
           {navItems.map(({ to, label, icon: Icon }) => {
             const active = location.pathname === to
             return (
-              <Link key={to} to={to} style={{
+              <Link key={to} to={to} aria-current={active ? "page" : undefined} onClick={() => setShowNavigation(false)} style={{
                 display: "flex", alignItems: "center", gap: 10,
                 padding: "8px 10px", borderRadius: 8,
                 color: active ? "#f5c4b3" : "#c9a89e",
@@ -207,6 +212,7 @@ const MainLayout = () => {
               </Link>
             )
           })}
+          {import.meta.env.DEV && <Link className="cafe-preview-link" to="/admin-preview">Admin preview</Link>}
         </nav>
 
         {/* Logout */}

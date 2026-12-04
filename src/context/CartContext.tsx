@@ -1,183 +1,224 @@
-/* eslint-disable react-hooks/set-state-in-effect */
-import { createContext, useContext, useState, useEffect } from "react"
+import { createContext, useContext, useRef, useState, type ReactNode } from "react"
+import type { Status } from "../data/shopData"
 
-export type CartItem = {
+export interface CartItem {
   id: number
   name: string
   price: number
   quantity: number
   image?: string
+  bookingId?: number
+  participants?: number
+  sessionStart?: string
 }
 
-export type Coupon = {
+export interface Coupon {
   code: string
   value: number
   used: boolean
   createdAt: string
 }
 
-export type OrderHistory = {
+export type PaymentMethod = "Cash" | "Simulated card"
+export type PaymentStatus = "Pending" | "Paid" | "Failed" | "Refunded"
+export interface Payment { method: PaymentMethod; status: PaymentStatus; amount: number }
+export interface LoyaltyTransaction { id: string; orderId?: string; date: string; points: number }
+
+export interface OrderHistory {
   id: string
   items: CartItem[]
   total: number
   pointsEarned: number
   couponUsed?: string
   date: string
+  completedAt?: string
+  status?: Status
+  payment?: Payment
+  subtotal?: number
+  discount?: number
 }
 
-type CartContextType = {
+interface AccountData {
   cart: CartItem[]
-  addToCart: (item: Omit<CartItem, "quantity">) => void
-  removeFromCart: (id: number) => void
-  updateQuantity: (id: number, qty: number) => void
-  clearCart: () => void
-  points: number
-  coupons: Coupon[]
   history: OrderHistory[]
-  checkout: (couponCode?: string) => { success: boolean; message: string }
-  loadUserData: (email: string) => void
+  coupons: Coupon[]
+  points: number
 }
 
-const CartContext = createContext<CartContextType>({} as CartContextType)
+const POINTS_PER_DOLLAR = 5
+const COUPON_VALUE = 20
+export const COUPON_POINTS = 500
 
-function load<T>(key: string, fallback: T): T {
+const empty = (): AccountData => ({ cart: [], history: [], coupons: [], points: 0 })
+const currentEmail = () => localStorage.getItem("token") ? localStorage.getItem("currentUserEmail") ?? "" : ""
+const roundCurrency = (value: number) => Math.round(value * 100) / 100
+
+function readAccount(email: string): AccountData {
+  if (!email) return empty()
   try {
-    const v = localStorage.getItem(key)
-    return v ? JSON.parse(v) : fallback
-  } catch { return fallback }
-}
-
-const saveUserData = (
-  email: string,
-  points: number,
-  coupons: Coupon[],
-  history: OrderHistory[],
-  cart: CartItem[]
-) => {
-  if (!email) return
-  localStorage.setItem(`data_${email}`, JSON.stringify({
-    points, coupons, orderHistory: history, cart,
-  }))
-}
-
-export function CartProvider({ children }: { children: React.ReactNode }) {
-  const [cart,    setCart]    = useState<CartItem[]>    ([])
-  const [points,  setPoints]  = useState<number>        (0)
-  const [coupons, setCoupons] = useState<Coupon[]>      ([])
-  const [history, setHistory] = useState<OrderHistory[]>([])
-
-  const getEmail = () => localStorage.getItem("currentUserEmail") || ""
-
-  // Load data for a specific user — called on login
-  const loadUserData = (email: string) => {
-    const userData = load(`data_${email}`, {
-      points: 0, coupons: [], orderHistory: [], cart: [],
-    })
-    setPoints (userData.points       ?? 0)
-    setCoupons(userData.coupons      ?? [])
-    setHistory(userData.orderHistory ?? [])
-    setCart   (userData.cart         ?? [])
-  }
-
-  // On first mount — load current user's data if already logged in
-  useEffect(() => {
-    const email = getEmail()
-    if (email) loadUserData(email)
-  }, [])
-
-  // Save under user email whenever anything changes
-  useEffect(() => {
-    const email = getEmail()
-    if (email) saveUserData(email, points, coupons, history, cart)
-  }, [cart, points, coupons, history])
-
-  const addToCart = (item: Omit<CartItem, "quantity">) => {
-    setCart(prev => {
-      const existing = prev.find(i => i.id === item.id)
-      if (existing) return prev.map(i => i.id === item.id ? { ...i, quantity: i.quantity + 1 } : i)
-      return [...prev, { ...item, quantity: 1 }]
-    })
-  }
-
-  const removeFromCart = (id: number) =>
-    setCart(prev => prev.filter(i => i.id !== id))
-
-  const updateQuantity = (id: number, qty: number) => {
-    if (qty < 1) { removeFromCart(id); return }
-    setCart(prev => prev.map(i => i.id === id ? { ...i, quantity: qty } : i))
-  }
-
-  const clearCart = () => setCart([])
-
-  const checkout = (couponCode?: string) => {
-    if (cart.length === 0) return { success: false, message: "Your cart is empty." }
-
-    const subtotal = cart.reduce((s, i) => s + i.price * i.quantity, 0)
-    let discount = 0
-    let usedCoupon: string | undefined
-
-    if (couponCode) {
-      const coupon = coupons.find(c => c.code === couponCode && !c.used)
-      if (!coupon) return { success: false, message: "Invalid or already used coupon." }
-      discount = coupon.value
-      usedCoupon = coupon.code
-      setCoupons(prev => prev.map(c => c.code === couponCode ? { ...c, used: true } : c))
-    }
-
-    const total        = Math.max(0, subtotal - discount)
-    const earnedPoints = Math.floor(total) * 5
-    const newPoints    = points + earnedPoints
-
-    const oldThreshold = Math.floor(points / 500)
-    const newThreshold = Math.floor(newPoints / 500)
-    const newCoupons: Coupon[] = []
-    for (let i = oldThreshold; i < newThreshold; i++) {
-      newCoupons.push({
-        code: `SOUKOUN-${Date.now()}-${i}`,
-        value: 20,
-        used: false,
-        createdAt: new Date().toLocaleDateString(),
-      })
-    }
-
-    const updatedCoupons = [...coupons.map(c =>
-      c.code === usedCoupon ? { ...c, used: true } : c
-    ), ...newCoupons]
-
-    const order: OrderHistory = {
-      id: `ORD-${Date.now()}`,
-      items: [...cart],
-      total,
-      pointsEarned: earnedPoints,
-      couponUsed: usedCoupon,
-      date: new Date().toLocaleString(),
-    }
-    const updatedHistory = [order, ...history]
-
-    setPoints(newPoints)
-    setCoupons(updatedCoupons)
-    setHistory(updatedHistory)
-    clearCart()
-
-    saveUserData(getEmail(), newPoints, updatedCoupons, updatedHistory, [])
-
+    const saved = JSON.parse(localStorage.getItem(`data_${email}`) ?? "null") as
+      (Partial<AccountData> & { orderHistory?: OrderHistory[] }) | null
     return {
-      success: true,
-      message: newCoupons.length > 0
-        ? `Order placed! You earned ${earnedPoints} points and got a 20$ coupon!`
-        : `Order placed! You earned ${earnedPoints} points.`,
+      cart: saved?.cart ?? [], history: saved?.orderHistory ?? [],
+      coupons: saved?.coupons ?? [], points: Math.max(0, saved?.points ?? 0) % COUPON_POINTS,
     }
+  } catch {
+    return empty()
+  }
+}
+
+function writeAccount(email: string, data: AccountData) {
+  const withoutUpload = (item: CartItem) => item.image?.startsWith("data:")
+    ? { ...item, image: undefined } : item
+  try {
+    localStorage.setItem(`data_${email}`, JSON.stringify({
+      points: data.points, coupons: data.coupons,
+      cart: data.cart.map(withoutUpload),
+      orderHistory: data.history.map(row => ({ ...row, items: row.items.map(withoutUpload) })),
+    }))
+  } catch {
+    // The current tab remains usable if browser storage is disabled or full.
+  }
+}
+
+function awardLoyalty(order: OrderHistory, account: AccountData) {
+  const earned = Math.max(0, Math.floor(order.payment?.amount ?? 0) * POINTS_PER_DOLLAR)
+  const balance = account.points % COUPON_POINTS + earned
+  const coupons: Coupon[] = Array.from({ length: Math.floor(balance / COUPON_POINTS) }, (_, index) => ({
+    code: `SOUKOUN-${order.id}-${index + 1}`, value: COUPON_VALUE, used: false,
+    createdAt: order.completedAt ?? order.date,
+  }))
+
+  return { ...account, points: balance % COUPON_POINTS, coupons: [...account.coupons, ...coupons],
+    history: account.history.map(row => row.id === order.id ? { ...row, pointsEarned: earned } : row) }
+}
+
+function useCartState() {
+  const [account, setAccount] = useState(() => ({ email: currentEmail(), data: readAccount(currentEmail()) }))
+  const latest = useRef(account)
+
+  function loadUserData(email: string) {
+    const next = { email, data: readAccount(email) }
+    latest.current = next
+    setAccount(next)
   }
 
-  return (
-    <CartContext.Provider value={{
-      cart, addToCart, removeFromCart, updateQuantity, clearCart,
-      points, coupons, history, checkout, loadUserData,
-    }}>
-      {children}
-    </CartContext.Provider>
-  )
+  function commit(change: (data: AccountData) => AccountData) {
+    const email = currentEmail()
+    if (!email || email !== latest.current.email) return
+    const data = change(latest.current.data)
+    if (data === latest.current.data) return
+    const next = { email, data }
+    latest.current = next
+    setAccount(next)
+    writeAccount(email, data)
+  }
+
+  function addToCart(item: Omit<CartItem, "quantity">) {
+    if (!Number.isFinite(item.price) || item.price < 0) return
+    commit(data => {
+      const existing = data.cart.find(row => row.id === item.id)
+      if (existing?.bookingId) return data
+      const cart = existing
+        ? data.cart.map(row => row.id === item.id ? { ...row, quantity: row.quantity + 1 } : row)
+        : [...data.cart, { ...item, quantity: 1 }]
+      return { ...data, cart }
+    })
+  }
+
+  function removeFromCart(id: number) {
+    commit(data => ({ ...data, cart: data.cart.filter(row => row.id !== id) }))
+  }
+
+  function updateQuantity(id: number, quantity: number) {
+    if (!Number.isInteger(quantity)) return
+    commit(data => {
+      if (data.cart.find(row => row.id === id)?.bookingId) return data
+      return { ...data, cart: quantity < 1 ? data.cart.filter(row => row.id !== id)
+        : data.cart.map(row => row.id === id ? { ...row, quantity } : row) }
+    })
+  }
+
+  function clearCart() {
+    commit(data => ({ ...data, cart: [] }))
+  }
+
+  function checkout(couponCode?: string, method: PaymentMethod = "Cash") {
+    const { data, email } = latest.current
+    if (!data.cart.length || !email || email !== currentEmail()) return { success: false, message: "Your cart is empty." }
+    const subtotal = roundCurrency(data.cart.reduce((sum, row) => sum + row.price * row.quantity, 0))
+    if (!Number.isFinite(subtotal) || subtotal < 0) return { success: false, message: "Check the prices in your cart." }
+    const coupon = data.coupons.find(row => row.code === couponCode && !row.used)
+    if (couponCode && !coupon) return { success: false, message: "That coupon is invalid or already used." }
+    const discount = Math.max(0, Math.min(subtotal, coupon?.value ?? 0))
+    const total = roundCurrency(subtotal - discount)
+    const order: OrderHistory = {
+      id: `ORD-${crypto.randomUUID()}`, items: data.cart.map(row => ({ ...row })),
+      date: new Date().toISOString(), total, subtotal, discount, pointsEarned: 0, couponUsed: coupon?.code,
+      status: "Pending", payment: { method, status: method === "Cash" ? "Pending" : "Paid", amount: total },
+    }
+    commit(previous => ({
+      ...previous, cart: [], history: [order, ...previous.history],
+      coupons: previous.coupons.map(row => row.code === coupon?.code ? { ...row, used: true } : row),
+    }))
+    return { success: true, message: "Order placed. You can follow it in your order history." }
+  }
+
+  function updateOrder(id: string, action: Status | "Receive cash" | "Fail payment" | "Refund payment") {
+    if (!import.meta.env.DEV || !currentEmail() || currentEmail() !== latest.current.email) return false
+    const previous = latest.current.data
+    const order = previous.history.find(row => row.id === id)
+    if (!order?.status || !order.payment || order.status === "Completed" || order.status === "Cancelled") return false
+    const updated = { ...order, payment: { ...order.payment } }
+    if (action === "Receive cash" && updated.payment.method === "Cash" && updated.payment.status === "Pending") {
+      updated.payment.status = "Paid"
+    } else if (action === "Fail payment" && updated.payment.status === "Pending") {
+      updated.payment.status = "Failed"
+    } else if (action === "Refund payment" && updated.payment.status === "Paid") {
+      updated.payment.status = "Refunded"
+      updated.status = "Cancelled"
+    } else if (action === "Confirmed" && order.status === "Pending" && updated.payment.status !== "Failed") {
+      updated.status = "Confirmed"
+    } else if (action === "Completed" && order.status === "Confirmed" && updated.payment.status === "Paid") {
+      updated.status = "Completed"
+      updated.completedAt = new Date().toISOString()
+    } else if (action === "Cancelled" && updated.payment.status !== "Paid") {
+      updated.status = "Cancelled"
+    } else {
+      return false
+    }
+
+    commit(data => {
+      const next = {
+        ...data, history: data.history.map(row => row.id === id ? updated : row),
+        coupons: data.coupons.map(row => updated.status === "Cancelled" && row.code === order.couponUsed
+          ? { ...row, used: false } : row),
+      }
+      return updated.status === "Completed" ? awardLoyalty(updated, next) : next
+    })
+    return true
+  }
+
+  const data = currentEmail() === account.email ? account.data : empty()
+  const loyaltyTransactions: LoyaltyTransaction[] = [
+    ...data.history.filter(order => order.pointsEarned > 0).map(order => ({
+      id: order.id, orderId: order.id, date: order.completedAt ?? order.date, points: order.pointsEarned,
+    })),
+    ...data.coupons.map(coupon => ({ id: coupon.code, date: coupon.createdAt, points: -COUPON_POINTS })),
+  ].sort((first, second) => Date.parse(second.date) - Date.parse(first.date))
+
+  return { ...data, loyaltyTransactions, loadUserData, addToCart, removeFromCart, updateQuantity, clearCart, checkout, updateOrder }
+}
+
+const CartContext = createContext<ReturnType<typeof useCartState> | null>(null)
+
+export function CartProvider({ children }: { children: ReactNode }) {
+  return <CartContext.Provider value={useCartState()}>{children}</CartContext.Provider>
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
-export const useCart = () => useContext(CartContext)
+export function useCart() {
+  const cart = useContext(CartContext)
+  if (!cart) throw new Error("CartProvider is required.")
+  return cart
+}

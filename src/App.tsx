@@ -1,8 +1,9 @@
-import { Routes, Route, Navigate } from "react-router-dom"
+import { lazy, Suspense } from "react"
+import { Routes, Route, Navigate, Outlet } from "react-router-dom"
 
 import MainLayout from "./layouts/MainLayout"
 import ProtectedRoute from "./layouts/ProtectedRoute"
-import TableReservations from "./pages/TableReservations";
+import TableReservations from "./pages/TableReservations"
 import Login from "./pages/Login"
 import Dashboard from "./pages/Dashboard"
 import Bookings from "./pages/Booking"
@@ -15,6 +16,10 @@ import Favorites from "./pages/Favorites"
 import { FavoritesProvider } from "./context/FavoritesContext"
 import { ReviewsProvider } from "./context/ReviewsContext"
 import Profile from "./pages/Profile"
+import Events from "./pages/Events"
+import Contact from "./pages/Contact"
+
+const Admin = import.meta.env.DEV ? lazy(() => import("./pages/Admin")) : null
 
 
 function App() {
@@ -25,27 +30,33 @@ function App() {
       <Route path="/" element={<Navigate to="/login" replace />} />
 
       {/* Protected */}
-      <Route path="/dashboard" element={
+      <Route element={
           <ProtectedRoute>
             <FavoritesProvider>
               <ReviewsProvider>
-                <MainLayout />
+                <Outlet />
               </ReviewsProvider>
             </FavoritesProvider>
           </ProtectedRoute>
         }
       >
-        <Route index element={<Dashboard />} />
-        <Route path="bookings" element={<Bookings />} />
-        <Route path="table-reservations" element={<TableReservations />}/>
-        <Route path="activities" element={<Activities />} />
-        <Route path="cart" element={<Cart />} />
-        <Route path="about" element={<About />} />
-        <Route path="gallery" element={<Gallery />} />
-        <Route path="menu" element={<Menu />} />
-        <Route path="favorites" element={<Favorites />} />
-        <Route path="profile" element={<Profile />} />
-
+        <Route path="/dashboard" element={<MainLayout />}>
+          <Route index element={<Dashboard />} />
+          <Route path="bookings" element={<Bookings />} />
+          <Route path="table-reservations" element={<TableReservations />} />
+          <Route path="activities" element={<Activities />} />
+          <Route path="cart" element={<Cart />} />
+          <Route path="about" element={<About />} />
+          <Route path="gallery" element={<Gallery />} />
+          <Route path="menu" element={<Menu />} />
+          <Route path="favorites" element={<Favorites />} />
+          <Route path="profile" element={<Profile />} />
+          <Route path="events" element={<Events />} />
+          <Route path="contact" element={<Contact />} />
+        </Route>
+        {Admin && <Route path="/admin-preview/:section?" element={
+          <Suspense fallback={<p role="status">Loading admin preview…</p>}><Admin /></Suspense>
+        } />}
       </Route>
 
       <Route path="*" element={<Navigate to="/login" replace />} />
