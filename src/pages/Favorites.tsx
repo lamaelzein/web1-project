@@ -3,6 +3,7 @@ import { Link } from "react-router-dom"
 import { useCart } from "../context/CartContext"
 import { useFavorites } from "../context/FavoritesContext"
 import { items } from "../data/menuItems"
+import { ProductRating } from "./ProductReviews"
 import "./Favorites.css"
 
 export default function Favorites() {
@@ -52,6 +53,7 @@ export default function Favorites() {
                 <div className="favorites-card-content">
                   <p className="favorites-category">{item.category}</p>
                   <h2>{item.name}</h2>
+                  <ProductRating menuItemId={item.id} />
                   <p className="favorites-price">{item.price.toFixed(2)} $</p>
                   <button
                     type="button"

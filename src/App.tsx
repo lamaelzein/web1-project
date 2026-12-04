@@ -13,6 +13,7 @@ import Gallery from "./pages/Gallery"
 import Menu from "./pages/Menu"
 import Favorites from "./pages/Favorites"
 import { FavoritesProvider } from "./context/FavoritesContext"
+import { ReviewsProvider } from "./context/ReviewsContext"
 import Profile from "./pages/Profile"
 
 
@@ -27,7 +28,9 @@ function App() {
       <Route path="/dashboard" element={
           <ProtectedRoute>
             <FavoritesProvider>
-              <MainLayout />
+              <ReviewsProvider>
+                <MainLayout />
+              </ReviewsProvider>
             </FavoritesProvider>
           </ProtectedRoute>
         }

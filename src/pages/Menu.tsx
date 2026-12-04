@@ -2,6 +2,7 @@ import { useState } from "react"
 import { useCart } from "../context/CartContext"
 import { useFavorites } from "../context/FavoritesContext"
 import ApiTest from "./ApiTest"
+import ProductReviews, { ProductRating } from "./ProductReviews"
 import { Coffee, UtensilsCrossed, Cake, Sparkles, ShoppingBag, Plus, Minus, Heart } from "lucide-react"
 
 import { items, type Category, type MenuItem } from "../data/menuItems"
@@ -21,6 +22,7 @@ function Menu() {
   const { isFavorite, toggleFavorite } = useFavorites()
   const [active, setActive] = useState<Category>("all")
   const [toasts, setToasts] = useState<Toast[]>([])
+  const [reviewProduct, setReviewProduct] = useState<MenuItem | null>(null)
 
   const filtered = active === "all" ? items : items.filter(i => i.category === active)
 
@@ -49,6 +51,7 @@ function Menu() {
   return (
     <div style={{ minHeight: "100%", background: "#fdf6f4", padding: "32px", fontFamily: "sans-serif" }}>
       <ApiTest />
+      {reviewProduct && <ProductReviews item={reviewProduct} onClose={() => setReviewProduct(null)} />}
 
       {/* Toast container — top right, large */}
       <div style={{
@@ -186,6 +189,16 @@ function Menu() {
                 <h2 style={{ fontSize: 16, fontWeight: 500, color: "#3d1f1a", margin: "0 0 4px" }}>
                   {item.name}
                 </h2>
+                <ProductRating menuItemId={item.id} />
+                <button
+                  type="button"
+                  className="product-review-trigger"
+                  aria-haspopup="dialog"
+                  aria-label={`Reviews for ${item.name}`}
+                  onClick={() => setReviewProduct(item)}
+                >
+                  Reviews
+                </button>
                 <p style={{ fontSize: 13, color: "#b08070", margin: "0 0 14px" }}>
                   {item.price.toFixed(2)} $
                 </p>
