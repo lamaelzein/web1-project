@@ -21,7 +21,7 @@ const collections = [
 ]
 
 export default function Dashboard() {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const { getCurrentCustomer } = useAuth()
   const { points, coupons, history } = useCart()
   const { data, myBookings, myReservations, remaining, now } = useShop()
@@ -36,12 +36,12 @@ export default function Dashboard() {
   const futureReservations = myReservations.filter(row => canCancel(row.status, row.startAt, now))
   const announcement = data.announcements.find(row => row.active && Date.parse(row.startDate) <= now &&
     (!row.endDate || Date.parse(row.endDate) >= now))
-  const reviews = data.products.flatMap(item => getReviews(item.id).map(review => ({ ...review, product: item.name })))
+  const reviews = data.products.flatMap(item => getReviews(item.id).map(review => ({ ...review, product: t(item.name, item.nameAr) })))
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, 3)
 
   return <>
     <section className="editorial-hero">
-      <img src={hero} alt="A blush-toned café interior with flowers and warm pendant lights" fetchPriority="high" />
+      <img src={hero} alt={t("A blush-toned café interior with flowers and warm pendant lights")} fetchPriority="high" />
       <div className="editorial-hero-content">
         <span className="cafe-eyebrow"><Flower2 size={17} /> {t("Coffee & Calm")}</span>
         <h1>{t("Your little escape")}<br />{t("from the everyday.")}</h1>
@@ -56,40 +56,40 @@ export default function Dashboard() {
         <div className="home-section-heading"><div><span className="cafe-eyebrow">{t("The menu")}</span><h2>{t("Find your favorite")}</h2></div>
           <Link to="/menu">{t("View the full menu")}</Link></div>
         <div className="home-category-grid">{collections.map(category => <Link className="home-category" key={category.id} to={`/menu?category=${category.id}`}>
-          <img src={category.image} alt="" loading="lazy" /><div><h3>{t(category.title)}</h3><p>{category.copy}</p></div>
+          <img src={category.image} alt="" loading="lazy" /><div><h3>{t(category.title)}</h3><p>{t(category.copy)}</p></div>
         </Link>)}</div>
       </section>
 
       <div className="home-tasting-grid" data-reveal>
         {[{ title: "Signature drinks", items: signature, category: 1 }, { title: "Dessert bestsellers & picks", items: desserts, category: 3 }].map(group =>
-          <section className="cafe-panel home-tasting" key={group.category}><h2>{group.title}</h2>
-            {!group.items.length && <p>Explore the current selection on our menu.</p>}
-            <ul>{group.items.map(item => <li key={item.id}><img src={item.image} alt={item.sampleImage ? "Illustrative photo" : ""} loading="lazy" />
-              <div><h3>{t(item.name)}</h3><p>{item.description}</p></div><strong>${item.price.toFixed(2)}</strong>
+          <section className="cafe-panel home-tasting" key={group.category}><h2>{t(group.title)}</h2>
+            {!group.items.length && <p>{t("Explore the current selection on our menu.")}</p>}
+            <ul>{group.items.map(item => <li key={item.id}><img src={item.image} alt={item.sampleImage ? t("Illustrative photo") : ""} loading="lazy" />
+              <div><h3>{t(item.name, item.nameAr)}</h3><p>{item.description && t(item.description, item.descriptionAr)}</p></div><strong>${item.price.toFixed(2)}</strong>
             </li>)}</ul>
-            <Link to={`/menu?category=${group.category}`}>Browse {group.category === 1 ? "drinks" : "desserts"}</Link>
+            <Link to={`/menu?category=${group.category}`}>{t("Browse")}{" "} {group.category === 1 ? t("drinks") : t("desserts")}</Link>
           </section>)}
       </div>
 
       <section className="home-feature" data-reveal>
-        <img src={pottery} alt="Hands shaping clay at a pottery workshop" loading="lazy" />
-        <div><span className="cafe-eyebrow">Coffee meets creativity</span><h2>Make time for making things.</h2>
-          <p>Enjoy a coffee and try your hand at something new, from painting to pottery.</p>
+        <img src={pottery} alt={t("Hands shaping clay at a pottery workshop")} loading="lazy" />
+        <div><span className="cafe-eyebrow">{t("Coffee meets creativity")}</span><h2>{t("Make time for making things.")}</h2>
+          <p>{t("Enjoy a coffee and try your hand at something new, from painting to pottery.")}</p>
           <ul className="cafe-session-list">{upcoming.map(row => <li key={row.id}><CalendarDays size={18} aria-hidden="true" />
-            <span><strong>{data.activities.find(activity => activity.id === row.activityId)?.name}</strong><br />
-              {new Date(row.startAt).toLocaleString()} · {remaining(row)} places</span></li>)}</ul>
-          {!upcoming.length && <p>New workshop dates will appear here.</p>}
+            <span><strong>{data.activities.filter(activity => activity.id === row.activityId).map(activity => t(activity.name, activity.nameAr))[0]}</strong><br />
+              {new Date(row.startAt).toLocaleString(language)} · {remaining(row)} {" "}{t("places")}</span></li>)}</ul>
+          {!upcoming.length && <p>{t("New workshop dates will appear here.")}</p>}
           <Link className="cafe-button" to="/activities">{t("Explore workshops")}</Link>
         </div>
       </section>
 
       <div className="home-tasting-grid" data-reveal>
-        <section className="cafe-panel"><span className="cafe-eyebrow">At Soukoun</span><h2>{t("Seasonal announcements")}</h2>
-          {announcement ? <><h3>{announcement.title}</h3><p>{announcement.description}</p></> : <p>Check back for our next event.</p>}
-          <Link to="/events">Events and announcements</Link>
+        <section className="cafe-panel"><span className="cafe-eyebrow">{t("At Soukoun")}</span><h2>{t("Seasonal announcements")}</h2>
+          {announcement ? <><h3>{t(announcement.title, announcement.titleAr)}</h3><p>{t(announcement.description, announcement.descriptionAr)}</p></> : <p>{t("Check back for our next event.")}</p>}
+          <Link to="/events">{t("Events and announcements")}</Link>
         </section>
-        <section className="cafe-panel"><span className="cafe-eyebrow">From our guests</span><h2>{t("Customer reviews")}</h2>
-          {!reviews.length && <p>Customer reviews will appear here as they’re shared.</p>}
+        <section className="cafe-panel"><span className="cafe-eyebrow">{t("From our guests")}</span><h2>{t("Customer reviews")}</h2>
+          {!reviews.length && <p>{t("Customer reviews will appear here as they’re shared.")}</p>}
           {reviews.map(review => <figure className="home-review" key={review.reviewId}>
             <span><Star size={15} fill="currentColor" /> {review.rating}/5 · {review.product}</span>
             {review.comment && <blockquote>{review.comment}</blockquote>}
@@ -99,26 +99,26 @@ export default function Dashboard() {
       </div>
 
       <section className="home-section" data-reveal>
-        <div className="home-section-heading"><div><span className="cafe-eyebrow">A closer look</span><h2>{t("The Soukoun atmosphere")}</h2></div><Link to="/gallery">{t("Explore the gallery")}</Link></div>
+        <div className="home-section-heading"><div><span className="cafe-eyebrow">{t("A closer look")}</span><h2>{t("The Soukoun atmosphere")}</h2></div><Link to="/gallery">{t("Explore the gallery")}</Link></div>
         <div className="home-gallery-grid">{[{ src: hero, alt: "Floral café interior" }, { src: flowers, alt: "Seasonal flowers" }, { src: reading, alt: "A quiet coffee and reading corner" }]
           .map(photo => <Link key={photo.src} to="/gallery"><img src={photo.src} alt={photo.alt} loading="lazy" /></Link>)}</div>
       </section>
 
       {customer && <section className="home-account cafe-panel" data-reveal>
-        <div className="home-section-heading"><div><span className="cafe-eyebrow">Your account</span><h2>Welcome, {customer.firstName || customer.name}</h2></div>
-          <Link to="/profile">My profile</Link></div>
+        <div className="home-section-heading"><div><span className="cafe-eyebrow">{t("Your account")}</span><h2>{t("Welcome,")}{" "} {customer.firstName || customer.name}</h2></div>
+          <Link to="/profile">{t("My profile")}</Link></div>
         <div className="cafe-grid">
-          <Link to="/bookings"><CalendarDays size={20} />{futureBookings.length} upcoming bookings</Link>
-          <Link to="/table-reservations#my-reservations"><CalendarDays size={20} />{futureReservations.length} upcoming reservations</Link>
-          <Link to="/profile#my-coupons"><Ticket size={20} />{points} points · {coupons.filter(row => !row.used).length} coupons</Link>
-          <Link to="/orders"><ShoppingBag size={20} />{history.length ? `Latest order · ${history[0].status ?? "Completed"}` : "No recent orders"}</Link>
-          <Link to="/favorites"><Heart size={20} />My favorites</Link>
+          <Link to="/bookings"><CalendarDays size={20} />{futureBookings.length} {" "}{t("upcoming bookings")}</Link>
+          <Link to="/table-reservations#my-reservations"><CalendarDays size={20} />{futureReservations.length} {" "}{t("upcoming reservations")}</Link>
+          <Link to="/profile#my-coupons"><Ticket size={20} />{points} {" "}{t("points")} ·{" "} {coupons.filter(row => !row.used).length} {" "}{t("coupons")}</Link>
+          <Link to="/orders"><ShoppingBag size={20} />{history.length ? `${t("Latest order")} · ${t(history[0].status ?? "Completed")}` : t("No recent orders")}</Link>
+          <Link to="/favorites"><Heart size={20} />{t("My favorites")}</Link>
         </div>
       </section>}
 
       <section className="home-reserve" data-reveal><span className="home-steam" aria-hidden="true"><i /><i /><i /></span>
         <Flower2 size={30} aria-hidden="true" /><h2>{t("Reserve Your Moment")}</h2>
-        <p>Find a quiet table for yourself or make plans with friends.</p>
+        <p>{t("Find a quiet table for yourself or make plans with friends.")}</p>
         <Link className="cafe-button" to="/table-reservations">{t("Reserve a Table")}</Link>
       </section>
       <BusinessDetails />

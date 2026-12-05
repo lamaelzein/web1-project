@@ -1,4 +1,4 @@
-import { useLanguage } from "../context/LanguageContext"
+import { arabicTranslation, useLanguage } from "../context/LanguageContext"
 import { useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { useCart } from "../context/CartContext"
@@ -17,7 +17,7 @@ const filterIcons: Record<number, React.ReactNode> = {
   3: <Cake size={14} />,
 }
 
-type Toast = { id: number; name: string; image: string }
+type Toast = { id: number; name: string; nameAr?: string; image: string }
 
 function Menu() {
   const { t } = useLanguage()
@@ -35,11 +35,12 @@ function Menu() {
   const filtered = data.products.filter(item =>
     (active === 0 || item.categoryId === active) &&
     (collection === "All" || item.featured === collection) &&
-    [item.name, t(item.name)].some(name => name.toLowerCase().includes(query.trim().toLowerCase())))
+    [item.name, item.nameAr ?? arabicTranslation(item.name) ?? ""].some(name => name.toLowerCase().includes(query.trim().toLowerCase())))
   const categories = [
-    { value: 0, label: "All", icon: <Sparkles size={14} /> },
+    { value: 0, label: "All", labelAr: undefined, icon: <Sparkles size={14} /> },
     ...data.menuCategories.map(category => ({
       icon: filterIcons[category.id],
+      labelAr: category.nameAr,
       label: category.name.charAt(0).toUpperCase() + category.name.slice(1),
       value: category.id,
     })),
@@ -50,7 +51,7 @@ function Menu() {
   const handleAdd = (item: MenuItem) => {
     addToCart(item)
     const toastId = Date.now()
-    setToasts(prev => [...prev, { id: toastId, name: item.name, image: item.image }])
+    setToasts(prev => [...prev, { id: toastId, name: item.name, nameAr: item.nameAr, image: item.image }])
     setTimeout(() => {
       setToasts(prev => prev.filter(t => t.id !== toastId))
     }, 3000)
@@ -91,12 +92,12 @@ function Menu() {
           }}>
             <img
               src={toast.image}
-              alt={t(toast.name)}
+              alt={t(toast.name, toast.nameAr)}
               style={{ width: 56, height: 56, borderRadius: 12, objectFit: "cover", flexShrink: 0 }}
             />
             <div style={{ flex: 1 }}>
               <p style={{ fontSize: 14, fontWeight: 500, color: "#3d1f1a", margin: "0 0 4px" }}>
-                {t(toast.name)}
+                {t(toast.name, toast.nameAr)}
               </p>
               <p style={{ fontSize: 12, color: "#b08070", margin: 0, display: "flex", alignItems: "center", gap: 5 }}>
                 <ShoppingBag size={11} color="#c97b63" />
@@ -134,8 +135,8 @@ function Menu() {
             const title = group === "Bestseller" ? "Bestsellers" : group
             return selections.length > 0 && <section className="cafe-panel" key={group}>
               <h2>{title}</h2>
-              <p>{selections.map(item => item.name).join(" · ")}</p>
-              <button type="button" className="cafe-button secondary" onClick={() => setCollection(group)}>Browse {title.toLowerCase()}</button>
+              <p>{selections.map(item => t(item.name, item.nameAr)).join(" · ")}</p>
+              <button type="button" className="cafe-button secondary" onClick={() => setCollection(group)}>{t("Browse")}{" "} {title.toLowerCase()}</button>
             </section>
           })}
         </div>
@@ -150,7 +151,7 @@ function Menu() {
 
       {/* Filter tabs */}
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 8, marginBottom: 24 }}>
-        {categories.map(({ label, value, icon }) => (
+        {categories.map(({ label, labelAr, value, icon }) => (
           <button
             key={value}
             aria-pressed={active === value}
@@ -166,13 +167,13 @@ function Menu() {
             }}
           >
             {icon}
-            {t(label)}
+            {t(label, labelAr)}
           </button>
         ))}
       </div>
 
       {/* Grid */}
-      {!filtered.length && <p>No products match your search.</p>}
+      {!filtered.length && <p>{t("No products match your search.")}</p>}
       <div style={{
         display: "grid",
         gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 230px), 1fr))",
@@ -198,14 +199,14 @@ function Menu() {
                 <img
                   className="menu-item-photo"
                   src={item.image}
-                  alt={item.sampleImage ? "Illustrative product photo" : item.name}
+                  alt={item.sampleImage ? t("Illustrative product photo") : item.name}
                   loading="lazy"
                   style={{ width: "100%", height: 200, objectFit: "cover" }}
                 />
                 <button
                   type="button"
                   className="favorites-heart"
-                  aria-label={`Favorite ${t(item.name)}`}
+                  aria-label={`${t("Favorite")} ${t(item.name, item.nameAr)}`}
                   aria-pressed={saved}
                   onClick={() => { if (requireAccount("save your favorites")) toggleFavorite(item.id) }}
                 >
@@ -220,37 +221,37 @@ function Menu() {
                     display: "flex", alignItems: "center", gap: 4,
                   }}>
                     <ShoppingBag size={10} color="#fff" />
-                    {qty} in cart
+                    {qty} {" "}{t("in cart")}
                   </div>
                 )}
               </div>
 
               <div style={{ padding: "16px 18px" }}>
                 <h2 style={{ fontSize: 16, fontWeight: 500, color: "#3d1f1a", margin: "0 0 4px" }}>
-                  {t(item.name)}
+                  {t(item.name, item.nameAr)}
                 </h2>
                 <ProductRating menuItemId={item.id} />
                 <p className="cafe-tag">{item.available === false ? t("Unavailable") : t("Available")}</p>
-                {item.description && <p>{t(item.description)}</p>}
+                {item.description && <p>{t(item.description, item.descriptionAr)}</p>}
                 {item.sampleImage && <small>{t("Illustrative photo")}</small>}
                 <button
                   type="button"
                   className="product-review-trigger"
                   aria-haspopup="dialog"
-                  aria-label={`Reviews for ${t(item.name)}`}
+                  aria-label={`${t("Reviews for")} ${t(item.name, item.nameAr)}`}
                   onClick={() => setReviewProduct(item)}
                 >
                   {t("Reviews")}
                 </button>
                 <p style={{ fontSize: 13, color: "#b08070", margin: "0 0 14px" }}>
-                  ${item.price.toFixed(2)} USD
+                  ${item.price.toFixed(2)} {" "}{t("USD")}
                 </p>
 
                 {/* Add to cart button OR quantity control */}
                 {qty === 0 ? (
                   <button
                     disabled={item.available === false}
-                    aria-label={`Add ${t(item.name)} to cart`}
+                    aria-label={`${t("Add")} ${t(item.name, item.nameAr)} ${t("to cart")}`}
                     onClick={() => handleAdd(item)}
                     style={{
                       width: "100%", padding: "9px 0",
@@ -277,7 +278,7 @@ function Menu() {
                     height: 38,
                   }}>
                     <button
-                      aria-label={`Decrease ${t(item.name)} quantity`}
+                      aria-label={`${t("Decrease")} ${t(item.name, item.nameAr)} ${t("quantity")}`}
                       onClick={() => handleDecrease(item)}
                       style={{
                         width: 44, height: "100%",
@@ -293,7 +294,7 @@ function Menu() {
                     </span>
                     <button
                       disabled={item.available === false}
-                      aria-label={`Increase ${t(item.name)} quantity`}
+                      aria-label={`${t("Increase")} ${t(item.name, item.nameAr)} ${t("quantity")}`}
                       onClick={() => handleIncrease(item)}
                       style={{
                         width: 44, height: "100%",

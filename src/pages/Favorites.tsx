@@ -21,15 +21,15 @@ export default function Favorites() {
         <h1 id="favorites-title">{t("My Favorites")}</h1>
         <p>{t("All the little things that make your day sweeter.")}</p>
         <p className="favorites-count" role="status">
-          {savedItems.length} {savedItems.length === 1 ? "saved product" : "saved products"}
+          {savedItems.length} {savedItems.length === 1 ? t("saved product") : t("saved products")}
         </p>
       </header>
 
       {savedItems.length === 0 ? (
         <div className="favorites-empty">
           <span className="favorites-empty-icon"><Heart size={30} aria-hidden="true" /></span>
-          <h2>No favorites yet</h2>
-          <p>Tap the heart on any menu item to save it here.</p>
+          <h2>{t("No favorites yet")}</h2>
+          <p>{t("Tap the heart on any menu item to save it here.")}</p>
           <Link className="favorites-action" to="/menu">
             {t("Explore Menu")} <ArrowRight size={16} aria-hidden="true" />
           </Link>
@@ -42,11 +42,11 @@ export default function Favorites() {
             return (
               <article className="favorites-card" key={item.id}>
                 <div className="favorites-card-image">
-                  <img src={item.image} alt={item.sampleImage ? "Illustrative product photo" : item.name} loading="lazy" />
+                  <img src={item.image} alt={item.sampleImage ? t("Illustrative product photo") : t(item.name, item.nameAr)} loading="lazy" />
                   <button
                     type="button"
                     className="favorites-heart"
-                    aria-label={`Remove ${item.name} from favorites`}
+                    aria-label={`${t("Remove")} ${t(item.name, item.nameAr)} ${t("from favorites")}`}
                     aria-pressed={true}
                     onClick={() => toggleFavorite(item.id)}
                   >
@@ -54,15 +54,15 @@ export default function Favorites() {
                   </button>
                 </div>
                 <div className="favorites-card-content">
-                  <p className="favorites-category">{data.menuCategories.find(category => category.id === item.categoryId)?.name}</p>
-                  <h2>{item.name}</h2>
+                  <p className="favorites-category">{data.menuCategories.filter(category => category.id === item.categoryId).map(category => t(category.name, category.nameAr))[0]}</p>
+                  <h2>{t(item.name, item.nameAr)}</h2>
                   <ProductRating menuItemId={item.id} />
                   <p className="favorites-price">{item.price.toFixed(2)} $</p>
                   <button
                     type="button"
                     className="favorites-action"
                     disabled={item.available === false}
-                    aria-label={`Add ${item.name} to cart`}
+                    aria-label={`${t("Add")} ${t(item.name, item.nameAr)} ${t("to cart")}`}
                     onClick={() => addToCart(item)}
                   >
                     <ShoppingBag size={16} aria-hidden="true" /> {item.available === false ? t("Unavailable") : t("Add to cart")}

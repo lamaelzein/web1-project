@@ -5,6 +5,7 @@ import { Eye, EyeOff, Flower2, LoaderCircle } from "lucide-react"
 import { useAuth } from "../context/AuthContext"
 import { useCart } from "../context/CartContext"
 import logoLight from "../assets/soukoun-logo-light.svg"
+import logoLightAr from "../assets/soukoun-logo-light-ar.svg"
 import photo from "../assets/coffee2.jpg"
 
 function safeReturnTo(value: unknown) {
@@ -13,7 +14,7 @@ function safeReturnTo(value: unknown) {
 }
 
 export default function Login() {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const [query] = useSearchParams()
   const location = useLocation()
   const navigate = useNavigate()
@@ -67,11 +68,11 @@ export default function Login() {
 
   return <main className="auth-page">
     <section className="auth-photo">
-      <img className="auth-photo-image" src={photo} alt="Freshly prepared coffee with latte art" fetchPriority="high" />
+      <img className="auth-photo-image" src={photo} alt={t("Freshly prepared coffee with latte art")} fetchPriority="high" />
       <div className="auth-photo-content">
-        <Link to="/" aria-label="Soukoun home"><img src={logoLight} alt="Soukoun Coffee & Calm" /></Link>
+        <Link to="/" aria-label={t("Soukoun home")}><img src={language === "ar" ? logoLightAr : logoLight} alt={t("Soukoun Coffee & Calm")} /></Link>
         <div><Flower2 className="auth-flower" size={40} aria-hidden="true" />
-          <p>A little coffee.<br />A little creativity.<br />A lot of calm.</p>
+          <p>{t("A little coffee.")}<br />{t("A little creativity.")}<br />{t("A lot of calm.")}</p>
         </div>
       </div>
     </section>
@@ -79,7 +80,7 @@ export default function Login() {
       <div className="auth-card" key={registering ? "registration" : "login"}>
         <Link className="auth-back" to="/">{t("Back to Home")}</Link>
         <h1>{registering ? t("Make yourself at home") : t("Welcome Back")}</h1>
-        <p>{registering ? "Create an account for favorites, bookings, and rewards." : "Sign in to pick up where you left off."}</p>
+        <p>{registering ? t("Create an account for favorites, bookings, and rewards.") : t("Sign in to pick up where you left off.")}</p>
         <form className="auth-form cafe-form" onSubmit={submit}>
           {registering && <div className="auth-names">
             <label>{t("First name")}<input name="firstName" autoComplete="given-name" required maxLength={70} /></label>
@@ -88,19 +89,19 @@ export default function Login() {
           <label>{t("Email")}<input name="email" type="email" autoComplete="email" defaultValue={savedEmail} required maxLength={180} /></label>
           <div className="auth-password">
             <label>{t("Password")}<input name="password" type={showPassword ? "text" : "password"} autoComplete={registering ? "new-password" : "current-password"} required minLength={registering ? 8 : undefined} /></label>
-            <button type="button" className="store-icon" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(value => !value)}>
+            <button type="button" className="store-icon" aria-label={showPassword ? t("Hide password") : t("Show password")} onClick={() => setShowPassword(value => !value)}>
               {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
             </button>
           </div>
           {registering && <label>{t("Confirm password")}<input name="confirmation" type={showPassword ? "text" : "password"} autoComplete="new-password" required /></label>}
-          {error && <p className="auth-feedback" role="alert">{error}</p>}
-          {success && <p className="auth-feedback success" role="status">{success}</p>}
+          {error && <p className="auth-feedback" role="alert">{t(error)}</p>}
+          {success && <p className="auth-feedback success" role="status">{t(success)}</p>}
           <button className="cafe-button auth-submit" disabled={busy} aria-busy={busy}>
             {busy && <LoaderCircle size={18} className="auth-spinner" aria-hidden="true" />}
-            {busy ? t("Please wait…") : registering ? "Create Account" : "Sign In"}
+            {busy ? t("Please wait…") : registering ? t("Create Account") : t("Sign In")}
           </button>
         </form>
-        <p className="auth-switch">{registering ? "Already have an account?" : "New to Soukoun?"}{" "}
+        <p className="auth-switch">{registering ? t("Already have an account?") : t("New to Soukoun?")}{" "}
           <Link to={registering ? "/login" : "/login?mode=register"} state={{ returnTo }} onClick={changeMode}>{registering ? t("Sign In") : t("Create Account")}</Link>
         </p>
         <Link className="cafe-button secondary auth-guest" to="/">{t("Continue as Guest")}</Link>

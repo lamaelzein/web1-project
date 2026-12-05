@@ -14,20 +14,20 @@ import craft from "../assets/craft.jpg"
 import croissant from "../assets/croissant.jpg"
 
 export type Status = "Pending" | "Confirmed" | "Completed" | "Cancelled"
-export interface CategoryRecord { id: number; name: string }
-export interface Activity { id: number; name: string; description: string; price: number; duration: string; image?: string; categoryId: number; active?: boolean }
+export interface CategoryRecord { id: number; name: string; nameAr?: string }
+export interface Activity { id: number; name: string; nameAr?: string; description: string; descriptionAr?: string; price: number; duration: string; durationAr?: string; image?: string; categoryId: number; active?: boolean }
 export interface ActivitySession { id: number; activityId: number; startAt: string; capacity: number; cancelled: boolean }
-export interface Booking { id: number; userId: string; activityId?: number; sessionId?: number; name: string; image?: string; startAt: string; participants: number; price: number; status: Status }
-export interface CoffeeTable { tableId: number; tableNumber: number; capacity: number; name: string; active: boolean }
+export interface Booking { id: number; userId: string; activityId?: number; sessionId?: number; name: string; nameAr?: string; image?: string; startAt: string; participants: number; price: number; status: Status }
+export interface CoffeeTable { tableId: number; tableNumber: number; capacity: number; name: string; nameAr?: string; active: boolean }
 export interface TableReservation { reservationId: number; userId: string; tableId: number; startAt: string; endAt: string; numberOfGuests: number; status: Status }
-export interface Announcement { id: number; title: string; description: string; startDate: string; endDate?: string; active: boolean; image: string }
-export interface FAQ { id: number; question: string; answer: string }
+export interface Announcement { id: number; title: string; titleAr?: string; description: string; descriptionAr?: string; startDate: string; endDate?: string; active: boolean; image: string }
+export interface FAQ { id: number; question: string; questionAr?: string; answer: string; answerAr?: string }
 export interface OpeningHour { id: number; day: string; opens: string; closes: string; closed: boolean }
-export interface GalleryImage { id: number; src: string; label: string; categoryId: number }
+export interface GalleryImage { id: number; src: string; label: string; labelAr?: string; categoryId: number }
 export interface ContactMessage { id: number; userId: string; name: string; email: string; subject: string; message: string; read: boolean }
-export interface Ingredient { id: number; name: string; unit: string }
+export interface Ingredient { id: number; name: string; nameAr?: string; unit: string; unitAr?: string }
 export interface RecipeLine { menuItemId: number; ingredientId: number; quantity: number }
-export interface Supplier { id: number; name: string; phone: string; email: string; address: string }
+export interface Supplier { id: number; name: string; nameAr?: string; phone: string; email: string; address: string; addressAr?: string }
 export interface PurchaseLine { ingredientId: number; quantity: number; unitCost: number }
 export interface StockPurchase { id: number; supplierId: number; date: string; lines: PurchaseLine[] }
 
@@ -64,7 +64,7 @@ const announcementDetails = [
 export const shopSeed = {
   products: items,
   menuCategories,
-  activityCategories: [{ id: 1, name: "Art" }, { id: 2, name: "Crafts" }, { id: 3, name: "Wellness" }],
+  activityCategories: [{ id: 1, name: "Art" }, { id: 2, name: "Crafts" }, { id: 3, name: "Wellness" }] as CategoryRecord[],
   activities,
   sessions: activities.flatMap(activity => [0, 1].map(slot => ({
     id: activity.id * 10 + slot, activityId: activity.id, startAt: sampleDate(activity.id + slot * 7, slot ? 17 : 15), capacity: 8, cancelled: false,
@@ -86,12 +86,12 @@ export const shopSeed = {
     { id: 5, question: "How do loyalty points work?", answer: "Eligible completed orders earn 5 points per whole dollar paid. Every 500 points earns a $20 coupon." },
     { id: 6, question: "Can I organize a private event?", answer: "Use the contact form to describe the date, group size and occasion." },
     { id: 7, question: "Where can I ask about ingredients?", answer: "Contact the shop about specific ingredients or dietary requirements before ordering." },
-  ],
+  ] as FAQ[],
   hours: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((day, index) => ({
     id: index + 1, day, opens: index === 6 ? "12:00" : "10:00",
     closes: index === 6 ? "21:00" : index >= 4 ? "23:00" : "22:00", closed: false,
   })),
-  galleryCategories: ["Coffee", "Food", "Activities", "Interior", "Flowers and Decoration"].map((name, index) => ({ id: index + 1, name })),
+  galleryCategories: ["Coffee", "Food", "Activities", "Interior", "Flowers and Decoration"].map<CategoryRecord>((name, index) => ({ id: index + 1, name })),
   gallery: [
     { id: 1, src: coffee, label: "Morning brew", categoryId: 1 },
     { id: 2, src: latte, label: "Latte art", categoryId: 1 },
@@ -103,5 +103,5 @@ export const shopSeed = {
     { id: 8, src: flowers, label: "Floral details", categoryId: 5 },
     { id: 9, src: craft, label: "Craft afternoon", categoryId: 3 },
     { id: 10, src: croissant, label: "Fresh pastries", categoryId: 2 },
-  ],
+  ] as GalleryImage[],
 }

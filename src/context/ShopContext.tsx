@@ -88,7 +88,7 @@ function useShopState(preview?: ShopPreview) {
     if (!Number.isInteger(participants) || participants < 1 || participants > seatsRemaining(current, session)) return "Choose a participant count within the available capacity."
     if (current.bookings.some(row => row.userId === owner.email && row.sessionId === sessionId && row.status !== "Cancelled")) return "You already have a booking for this session."
     const booking: Booking = {
-      id, userId: owner.email, activityId: activity.id, sessionId, name: activity.name, image: activity.image,
+      id, userId: owner.email, activityId: activity.id, sessionId, name: activity.name, nameAr: activity.nameAr, image: activity.image,
       startAt: session.startAt, participants, price: activity.price, status: "Pending",
     }
     setData(previous => ({ ...previous, bookings: [...previous.bookings, booking] }))

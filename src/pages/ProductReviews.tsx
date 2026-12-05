@@ -28,13 +28,13 @@ export function ProductRating({ menuItemId }: { menuItemId: number }) {
   return (
     <div className="product-review-summary">
       <RatingStars value={average} />
-      <span>{count === 0 ? t("No reviews yet") : `${average.toFixed(1)}/5 · ${count} ${count === 1 ? "review" : "reviews"}`}</span>
+      <span>{count === 0 ? t("No reviews yet") : `${average.toFixed(1)}/5 · ${count} ${t(count === 1 ? "review" : "reviews")}`}</span>
     </div>
   )
 }
 
 export default function ProductReviews({ item, onClose }: { item: MenuItem; onClose: () => void }) {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const requireAccount = useAccountAccess()
   const { currentCustomerId, getReviews, addReview, editReview, deleteReview } = useReviews()
   const productReviews = getReviews(item.id)
@@ -77,10 +77,10 @@ export default function ProductReviews({ item, onClose }: { item: MenuItem; onCl
       <header className="product-review-header">
         <img src={item.image} alt="" />
         <div>
-          <h2 id={`${id}-title`}>{item.name}</h2>
+          <h2 id={`${id}-title`}>{t(item.name, item.nameAr)}</h2>
           <ProductRating menuItemId={item.id} />
         </div>
-        <button type="button" className="product-review-close" aria-label="Close reviews" onClick={closeDialog}>
+        <button type="button" className="product-review-close" aria-label={t("Close reviews")} onClick={closeDialog}>
           <X size={20} aria-hidden="true" />
         </button>
       </header>
@@ -90,14 +90,14 @@ export default function ProductReviews({ item, onClose }: { item: MenuItem; onCl
         {productReviews.length === 0 && (
           <div className="product-review-empty">
             <MessageCircle size={24} aria-hidden="true" />
-            <p>Be the first to share what you thought.</p>
+            <p>{t("Be the first to share what you thought.")}</p>
           </div>
         )}
         {productReviews.map(review => (
           <article className="product-review-entry" key={review.reviewId}>
             <strong>{review.customerName}</strong>
             <time dateTime={review.createdAt}>
-              {new Date(review.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}
+              {new Date(review.createdAt).toLocaleDateString(language, { dateStyle: "medium" })}
             </time>
             <div className="product-review-summary">
               <RatingStars value={review.rating} />
@@ -113,7 +113,7 @@ export default function ProductReviews({ item, onClose }: { item: MenuItem; onCl
                   setEditing(true)
                 }}>{t("Edit")}</button>
                 <button type="button" onClick={() => {
-                  if (window.confirm("Delete your review for this product?")) {
+                  if (window.confirm(t("Delete your review for this product?"))) {
                     deleteReview(review.reviewId)
                     resetForm()
                   }
@@ -126,7 +126,7 @@ export default function ProductReviews({ item, onClose }: { item: MenuItem; onCl
 
       {currentCustomerId && (!ownReview || editing) && (
         <form className="product-review-form" onSubmit={handleSubmit}>
-          <h3>{editing ? "Edit your review" : "Write a review"}</h3>
+          <h3>{editing ? t("Edit your review") : t("Write a review")}</h3>
           <fieldset>
             <legend>{t("Your rating")}</legend>
             <div className="product-review-picker">
@@ -137,7 +137,7 @@ export default function ProductReviews({ item, onClose }: { item: MenuItem; onCl
                     name={`${id}-rating`}
                     value={value}
                     checked={rating === value}
-                    aria-label={`${value} ${value === 1 ? "star" : "stars"}`}
+                    aria-label={`${value} ${t(value === 1 ? "star" : "stars")}`}
                     onChange={() => { setRating(value); setError("") }}
                   />
                   <Star size={25} fill={value <= rating ? "currentColor" : "none"} aria-hidden="true" />
@@ -153,8 +153,8 @@ export default function ProductReviews({ item, onClose }: { item: MenuItem; onCl
             value={comment}
             onChange={event => setComment(event.target.value)}
           />
-          <small>{comment.length}/{REVIEW_COMMENT_LIMIT} characters</small>
-          {error && <p role="alert">{error}</p>}
+          <small>{comment.length}/{REVIEW_COMMENT_LIMIT} {" "}{t("characters")}</small>
+          {error && <p role="alert">{t(error)}</p>}
           <div className="product-review-actions">
             <button type="submit" className="product-review-primary">
               {editing ? t("Save changes") : t("Submit Review")}
@@ -163,7 +163,7 @@ export default function ProductReviews({ item, onClose }: { item: MenuItem; onCl
           </div>
         </form>
       )}
-      {!currentCustomerId && <button className="product-review-primary" type="button" onClick={() => requireAccount("leave a review")}>Sign in to leave a review</button>}
+      {!currentCustomerId && <button className="product-review-primary" type="button" onClick={() => requireAccount("leave a review")}>{t("Sign in to leave a review")}</button>}
     </dialog>
   )
 }

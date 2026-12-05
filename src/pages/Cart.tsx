@@ -9,18 +9,18 @@ import { useAccountAccess } from "../layouts/AccessPrompt"
 import { PageIntro } from "./ShopUI"
 
 export function OrderList({ orders }: { orders: OrderHistory[] }) {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   return orders.length ? <ul className="cafe-records">{orders.map(order => <li key={order.id}>
-    <div><strong>${order.total.toFixed(2)}</strong><p>{order.date.includes("T") ? new Date(order.date).toLocaleString() : order.date}</p>
-      <p>{order.items.map(item => `${item.name} × ${item.participants ?? item.quantity}`).join(", ")}</p>
-      {order.payment && <p>{order.payment.method} · {order.payment.status}</p>}
+    <div><strong>${order.total.toFixed(2)}</strong><p>{order.date.includes("T") ? new Date(order.date).toLocaleString(language) : order.date}</p>
+      <p>{order.items.map(item => `${t(item.name, item.nameAr)} × ${item.participants ?? item.quantity}`).join(", ")}</p>
+      {order.payment && <p>{t(order.payment.method)} · {t(order.payment.status)}</p>}
     </div>
-    <span className="cafe-tag">{order.status ?? "Completed"}</span>
+    <span className="cafe-tag">{t(order.status ?? "Completed")}</span>
   </li>)}</ul> : <p>{t("No orders yet.")}</p>
 }
 
 export default function Cart() {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const { isLoggedIn } = useAuth()
   const requireAccount = useAccountAccess()
   const { cart, coupons, history, checkout, removeFromCart, updateQuantity } = useCart()
@@ -54,18 +54,18 @@ export default function Cart() {
 
   return <div className="cafe-page">
     <PageIntro title={t("Your cart")}>{t("A little something to look forward to.")}</PageIntro>
-    {feedback && <p className="cafe-panel" role={feedback.error ? "alert" : "status"}>{feedback.text}</p>}
+    {feedback && <p className="cafe-panel" role={feedback.error ? "alert" : "status"}>{t(feedback.text)}</p>}
     {cart.length ? <div className="cafe-grid cafe-details">
       <section className="cafe-panel"><h2>{t("Order items")}</h2><ul className="cafe-records">{cart.map(item => <li key={item.id}>
         {item.image && <img src={item.image} alt="" />}
-        <div><strong>{item.name}</strong><p>${(item.price * item.quantity).toFixed(2)}</p>
-          {item.sessionStart && <p>{new Date(item.sessionStart).toLocaleString()} · {item.participants} participants</p>}
+        <div><strong>{t(item.name, item.nameAr)}</strong><p>${(item.price * item.quantity).toFixed(2)}</p>
+          {item.sessionStart && <p>{new Date(item.sessionStart).toLocaleString(language)} · {item.participants} {" "}{t("participants")}</p>}
           {!item.bookingId && <div className="cafe-toolbar">
-            <button type="button" className="cafe-icon" aria-label={`Decrease ${item.name}`} onClick={() => updateQuantity(item.id, item.quantity - 1)}><Minus size={16} /></button>
+            <button type="button" className="cafe-icon" aria-label={`${t("Decrease")} ${t(item.name, item.nameAr)}`} onClick={() => updateQuantity(item.id, item.quantity - 1)}><Minus size={16} /></button>
             <span>{item.quantity}</span>
-            <button type="button" className="cafe-icon" aria-label={`Increase ${item.name}`} onClick={() => updateQuantity(item.id, item.quantity + 1)}><Plus size={16} /></button>
+            <button type="button" className="cafe-icon" aria-label={`${t("Increase")} ${t(item.name, item.nameAr)}`} onClick={() => updateQuantity(item.id, item.quantity + 1)}><Plus size={16} /></button>
           </div>}
-        </div><button type="button" className="cafe-icon" aria-label={`Remove ${item.name}`} onClick={() => {
+        </div><button type="button" className="cafe-icon" aria-label={`${t("Remove")} ${t(item.name, item.nameAr)}`} onClick={() => {
           if (item.bookingId) cancelBooking(item.bookingId)
           removeFromCart(item.id)
         }}><Trash2 size={17} /></button>
@@ -73,12 +73,12 @@ export default function Cart() {
       <form className="cafe-panel cafe-form" onSubmit={submit}>
         <h2>{t("Checkout")}</h2>
         {isLoggedIn && <><label>{t("Available coupon")}<select value={couponCode} onChange={event => setCoupon(event.target.value)}>
-          <option value="">{t("No coupon")}</option>{coupons.filter(row => !row.used).map(row => <option key={row.code} value={row.code}>{row.code} · ${row.value} off</option>)}
+          <option value="">{t("No coupon")}</option>{coupons.filter(row => !row.used).map(row => <option key={row.code} value={row.code}>{row.code} · ${row.value} {" "}{t("off")}</option>)}
         </select></label>
         <label>{t("Payment method")}<select value={method} onChange={event => setMethod(event.target.value === "Cash" ? "Cash" : "Simulated card")}>
           <option value="Cash">{t("Cash")}</option><option value="Simulated card">{t("Simulated card")}</option>
         </select></label>
-        <p>{method === "Cash" ? "Payment stays pending until receipt is confirmed." : "University simulation. No payment details are collected."}</p></>}
+        <p>{method === "Cash" ? t("Payment stays pending until receipt is confirmed.") : t("University simulation. No payment details are collected.")}</p></>}
         <dl><div><dt>{t("Subtotal")}</dt><dd>${subtotal.toFixed(2)}</dd></div><div><dt>{t("Discount")}</dt><dd>−${discount.toFixed(2)}</dd></div>
           <div><dt><strong>{t("Total")}</strong></dt><dd><strong>${(subtotal - discount).toFixed(2)}</strong></dd></div></dl>
         <button className="cafe-button">{isLoggedIn ? t("Place order") : t("Continue to Checkout")}</button>

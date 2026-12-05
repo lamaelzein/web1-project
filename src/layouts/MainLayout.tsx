@@ -8,7 +8,9 @@ import { useShop } from "../context/ShopContext"
 import { FavoritesProvider } from "../context/FavoritesContext"
 import { AccessPromptProvider, useAccountAccess } from "./AccessPrompt"
 import logo from "../assets/soukoun-logo.svg"
+import logoAr from "../assets/soukoun-logo-ar.svg"
 import logoLight from "../assets/soukoun-logo-light.svg"
+import logoLightAr from "../assets/soukoun-logo-light-ar.svg"
 import englishFlag from "../assets/flag-en.svg"
 import arabicFlag from "../assets/flag-ar.svg"
 
@@ -74,7 +76,7 @@ function Navbar() {
     }
   }}>
     <div className="store-nav-shell">
-      <Link to="/" className="store-logo" aria-label="Soukoun home" onClick={close}><img src={logo} alt="Soukoun Coffee & Calm" /></Link>
+      <Link to="/" className="store-logo" aria-label={t("Soukoun home")} onClick={close}><img src={language === "ar" ? logoAr : logo} alt={t("Soukoun Coffee & Calm")} /></Link>
       <nav className="store-desktop-nav" aria-label={t("Main navigation")}>
         {coreLinks.map(([path, label]) => <NavLink key={path} end={path === "/"} to={path} onClick={close}>{t(label)}</NavLink>)}
         <div className="store-dropdown">
@@ -85,7 +87,7 @@ function Navbar() {
       </nav>
       <div className="store-nav-actions">
         <Link className="store-icon store-desktop-action" to="/favorites" aria-label={t("Favorites")} onClick={favoriteLink}><Heart size={21} /></Link>
-        <Link className="store-icon store-cart-icon" to="/cart" aria-label={`Shopping cart, ${quantity} items`} onClick={close}>
+        <Link className="store-icon store-cart-icon" to="/cart" aria-label={`${t("Shopping cart")}، ${quantity} ${t("items")}`} onClick={close}>
           <ShoppingBag size={21} /><span className="store-cart-badge" key={quantity}>{quantity}</span>
         </Link>
         {user ? <div className="store-dropdown store-desktop-action">
@@ -129,10 +131,10 @@ function Navbar() {
 }
 
 function Footer() {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const { data } = useShop()
   return <footer className="store-footer"><div className="store-footer-grid">
-    <section><Link to="/" aria-label="Soukoun home"><img src={logoLight} alt="Soukoun Coffee & Calm" /></Link>
+    <section><Link to="/" aria-label={t("Soukoun home")}><img src={language === "ar" ? logoLightAr : logoLight} alt={t("Soukoun Coffee & Calm")} /></Link>
       <p>{t("Handcrafted coffee, creative afternoons, and room to slow down.")}</p>
     </section>
     <section><h2>{t("Explore")}</h2><ul>{[...coreLinks.slice(1), ...discoveryLinks].map(([path, label]) =>
@@ -143,7 +145,7 @@ function Footer() {
     <section><h2>{t("Get in touch")}</h2><p>{t("Address · To be provided")}</p><p>{t("Phone · To be provided")}</p><p>{t("Email · To be provided")}</p><p>{t("Social accounts · To be provided")}</p>
       <p><Link to="/contact">{t("Visit the contact page")}</Link></p><Link to="/about#photo-credits">{t("Photo credits")}</Link>
     </section>
-  </div><div className="store-footer-bottom"><small>© {copyrightYear} Soukoun Coffee & Calm</small>
+  </div><div className="store-footer-bottom"><small>© {copyrightYear} {" "}{t("Soukoun Coffee & Calm")}</small>
     <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" })}>{t("Back to Top")}</button>
   </div></footer>
 }

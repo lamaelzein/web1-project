@@ -5,6 +5,7 @@ import { useAuth } from "./AuthContext"
 export interface CartItem {
   id: number
   name: string
+  nameAr?: string
   price: number
   quantity: number
   image?: string

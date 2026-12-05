@@ -33,7 +33,7 @@ function readProfileDetails(): ProfileDetails {
 }
 
 function Profile() {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const { points, coupons, history, loyaltyTransactions } = useCart()
   const { data, myBookings, myReservations } = useShop()
 
@@ -107,7 +107,7 @@ function Profile() {
                 fontSize: 12, color: "#3b6d11", textAlign: "center",
                 display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
               }}>
-                <Check size={13} color="#3b6d11" /> Changes saved
+                <Check size={13} color="#3b6d11" /> {" "}{t("Changes saved")}
               </div>
             )}
 
@@ -165,7 +165,7 @@ function Profile() {
                   fontSize: 13, cursor: "pointer",
                   display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
                 }}>
-                  <Edit3 size={13} color="#c97b63" /> Edit name
+                  <Edit3 size={13} color="#c97b63" /> {" "}{t("Edit name")}
                 </button>
               </div>
             )}
@@ -185,7 +185,7 @@ function Profile() {
               }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
                   {icon}
-                  <span style={{ fontSize: 12, color: "#b08070" }}>{label}</span>
+                  <span style={{ fontSize: 12, color: "#b08070" }}>{t(label)}</span>
                 </div>
                 <p style={{ fontSize: 20, fontWeight: 500, color: "#3d1f1a", margin: 0 }}>{value}</p>
               </div>
@@ -195,8 +195,8 @@ function Profile() {
           {/* Points progress */}
           <div style={{ background: "#fff", border: "0.5px solid #f0d8d2", borderRadius: 12, padding: "16px 18px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-              <p style={{ fontSize: 13, fontWeight: 500, color: "#3d1f1a", margin: 0 }}>Points progress</p>
-              <span style={{ fontSize: 12, color: "#c97b63", fontWeight: 500 }}>{progressPoints} / {COUPON_POINTS} pts</span>
+              <p style={{ fontSize: 13, fontWeight: 500, color: "#3d1f1a", margin: 0 }}>{t("Points progress")}</p>
+              <span style={{ fontSize: 12, color: "#c97b63", fontWeight: 500 }}>{progressPoints} / {COUPON_POINTS} {" "}{t("pts")}</span>
             </div>
             <div style={{ background: "#fceee9", borderRadius: 999, height: 8, overflow: "hidden", marginBottom: 6 }}>
               <div style={{
@@ -206,18 +206,18 @@ function Profile() {
               }} />
             </div>
             <p style={{ fontSize: 11, color: "#b08070", margin: 0 }}>
-              {pointsToNext} points until your next 20$ coupon
+              {pointsToNext} {" "}{t("points until your next 20$ coupon")}
             </p>
           </div>
 
           <h2 id="my-coupons">{t("My Coupons")}</h2>
-          {!availableCoupons.length && <p>No available coupons yet.</p>}
+          {!availableCoupons.length && <p>{t("No available coupons yet.")}</p>}
           {/* Available coupons */}
           {availableCoupons.length > 0 && (
             <div style={{ background: "#fff", border: "0.5px solid #f0d8d2", borderRadius: 12, padding: "16px 18px" }}>
               <p style={{ fontSize: 13, fontWeight: 500, color: "#3d1f1a", margin: "0 0 12px",
                 display: "flex", alignItems: "center", gap: 6 }}>
-                <Ticket size={14} color="#c97b63" /> Available coupons
+                <Ticket size={14} color="#c97b63" /> {" "}{t("Available coupons")}
               </p>
               {availableCoupons.map(c => (
                 <div key={c.code} style={{
@@ -226,7 +226,7 @@ function Profile() {
                 }}>
                   <div>
                     <p style={{ fontSize: 12, fontFamily: "monospace", color: "#3d1f1a", margin: "0 0 2px" }}>{c.code}</p>
-                    <p style={{ fontSize: 11, color: "#b08070", margin: 0 }}>Created {c.createdAt}</p>
+                    <p style={{ fontSize: 11, color: "#b08070", margin: 0 }}>{t("Created")}{" "} {c.createdAt}</p>
                   </div>
                   <span style={{ fontSize: 14, fontWeight: 500, color: "#c97b63" }}>−20$</span>
                 </div>
@@ -245,7 +245,7 @@ function Profile() {
           {history.length === 0 ? (
             <div style={{ textAlign: "center", padding: "40px 0" }}>
               <ShoppingBag size={32} color="#f0d8d2" style={{ margin: "0 auto 10px", display: "block" }} />
-              <p style={{ fontSize: 13, color: "#b08070", margin: 0 }}>No orders yet</p>
+              <p style={{ fontSize: 13, color: "#b08070", margin: 0 }}>{t("No orders yet")}</p>
             </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -257,15 +257,15 @@ function Profile() {
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
                     <div>
                       <p style={{ fontSize: 12, fontWeight: 500, color: "#3d1f1a", margin: "0 0 2px" }}>{order.id}</p>
-                      <p style={{ fontSize: 11, color: "#b08070", margin: 0 }}>{order.date.includes("T") ? new Date(order.date).toLocaleString() : order.date}</p>
-                      <p>{order.status ?? "Completed"}{order.payment && ` · ${order.payment.method}: ${order.payment.status}`}</p>
+                      <p style={{ fontSize: 11, color: "#b08070", margin: 0 }}>{order.date.includes("T") ? new Date(order.date).toLocaleString(language) : order.date}</p>
+                      <p>{t(order.status ?? "Completed")}{order.payment && ` · ${t(order.payment.method)}: ${t(order.payment.status)}`}</p>
                     </div>
                     <div style={{ textAlign: "right" }}>
                       <p style={{ fontSize: 15, fontWeight: 500, color: "#c97b63", margin: "0 0 2px" }}>
                         {order.total.toFixed(2)} $
                       </p>
                       <p style={{ fontSize: 11, color: "#b08070", margin: 0 }}>
-                        +{order.pointsEarned} pts
+                        +{order.pointsEarned} {" "}{t("pts")}
                       </p>
                     </div>
                   </div>
@@ -277,11 +277,11 @@ function Profile() {
                         display: "flex", alignItems: "center", gap: 10,
                       }}>
                         {i.image && (
-                          <img src={i.image} alt={i.name}
+                          <img src={i.image} alt={t(i.name, i.nameAr)}
                             style={{ width: 36, height: 36, borderRadius: 8, objectFit: "cover", flexShrink: 0 }} />
                         )}
                         <div style={{ flex: 1 }}>
-                          <p style={{ fontSize: 13, color: "#3d1f1a", margin: 0 }}>{i.name}</p>
+                          <p style={{ fontSize: 13, color: "#3d1f1a", margin: 0 }}>{t(i.name, i.nameAr)}</p>
                           <p style={{ fontSize: 11, color: "#b08070", margin: 0 }}>×{i.quantity} · {(i.price * i.quantity).toFixed(2)} $</p>
                         </div>
                       </div>
@@ -296,7 +296,7 @@ function Profile() {
                       fontSize: 11, color: "#993556",
                       display: "flex", alignItems: "center", gap: 5,
                     }}>
-                      <Ticket size={11} color="#993556" /> Coupon used: {order.couponUsed}
+                      <Ticket size={11} color="#993556" /> {t("Coupon used:")} {order.couponUsed}
                     </div>
                   )}
                 </div>
@@ -306,15 +306,15 @@ function Profile() {
         </div>
       </div>
       <div className="cafe-grid cafe-details">
-        <section className="cafe-panel"><h2>Activity booking history</h2><BookingList bookings={myBookings} /></section>
-        <section className="cafe-panel"><h2>Table reservation history</h2><ReservationList reservations={myReservations} tables={data.tables} /></section>
-        <section className="cafe-panel"><h2>Previously used coupons</h2>
-          {coupons.some(coupon => coupon.used) ? <ul>{coupons.filter(coupon => coupon.used).map(coupon => <li key={coupon.code}>{coupon.code} · ${coupon.value}</li>)}</ul> : <p>No used coupons.</p>}
+        <section className="cafe-panel"><h2>{t("Activity booking history")}</h2><BookingList bookings={myBookings} /></section>
+        <section className="cafe-panel"><h2>{t("Table reservation history")}</h2><ReservationList reservations={myReservations} tables={data.tables} /></section>
+        <section className="cafe-panel"><h2>{t("Previously used coupons")}</h2>
+          {coupons.some(coupon => coupon.used) ? <ul>{coupons.filter(coupon => coupon.used).map(coupon => <li key={coupon.code}>{coupon.code} · ${coupon.value}</li>)}</ul> : <p>{t("No used coupons.")}</p>}
         </section>
-        <section className="cafe-panel"><h2>Loyalty transaction history</h2>
-          {!loyaltyTransactions.length && <p>No loyalty transactions yet.</p>}
+        <section className="cafe-panel"><h2>{t("Loyalty transaction history")}</h2>
+          {!loyaltyTransactions.length && <p>{t("No loyalty transactions yet.")}</p>}
           <ul>{loyaltyTransactions.map(transaction => <li key={transaction.id}>
-            {transaction.date.includes("T") ? new Date(transaction.date).toLocaleDateString() : transaction.date}
+            {transaction.date.includes("T") ? new Date(transaction.date).toLocaleDateString(language) : transaction.date}
             {" · "}{transaction.points > 0 ? `+${transaction.points} points earned` : `${transaction.points} points exchanged`}
           </li>)}</ul>
         </section>

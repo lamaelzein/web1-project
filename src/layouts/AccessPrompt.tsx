@@ -14,8 +14,8 @@ function SignInDialog({ action, onClose }: { action: string; onClose: () => void
   return <ShopDialog title={t("Make it yours")} onClose={onClose}>
     <div className="access-prompt">
       <span className="access-emblem"><LockKeyhole size={24} aria-hidden="true" /></span>
-      <p>Sign in or create an account to {action}.</p>
-      <p>Save your favorites, manage bookings, and earn rewards on eligible orders.</p>
+      <p>{t("Sign in or create an account to")}{" "} {t(action)}.</p>
+      <p>{t("Save your favorites, manage bookings, and earn rewards on eligible orders.")}</p>
       <div className="cafe-toolbar">
         <Link className="cafe-button" to="/login" state={state}>{t("Sign In")}</Link>
         <Link className="cafe-button secondary" to="/login?mode=register" state={state}>{t("Create Account")}</Link>
@@ -50,7 +50,7 @@ export function AccountPage({ children, action }: { children: ReactNode; action:
   function close() { setDismissed(true); navigate("/", { replace: true }) }
   return <div className="cafe-page"><div className="cafe-intro">
     <Heart size={24} aria-hidden="true" /><h1>{t("Your Soukoun account")}</h1>
-    <p>Sign in to {action}.</p>
+    <p>{t("Sign in to")}{" "} {t(action)}.</p>
     {!dismissed && <SignInDialog action={action} onClose={close} />}
   </div></div>
 }

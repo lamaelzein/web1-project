@@ -10,13 +10,14 @@ import "./TableReservations.css"
 export function ReservationList({ reservations, tables, onCancel }: {
   reservations: TableReservation[]; tables: CoffeeTable[]; onCancel?: (id: number) => void
 }) {
+  const { t, language } = useLanguage()
   return reservations.length ? <ul className="cafe-records">{reservations.map(row => <li key={row.reservationId}>
-    <div><strong>{tables.find(table => table.tableId === row.tableId)?.name ?? `Table ${row.tableId}`}</strong>
-    <p>{new Date(row.startAt).toLocaleString()} – {new Date(row.endAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</p>
-    <p>{row.numberOfGuests} guests</p></div><span className="cafe-tag">{row.status}</span>
+    <div><strong>{tables.filter(table => table.tableId === row.tableId).map(table => t(table.name, table.nameAr))[0] ?? (t("Table") + " " + row.tableId)}</strong>
+    <p>{new Date(row.startAt).toLocaleString(language)} – {new Date(row.endAt).toLocaleTimeString(language, { hour: "2-digit", minute: "2-digit" })}</p>
+    <p>{row.numberOfGuests} {" "}{t("guests")}</p></div><span className="cafe-tag">{t(row.status)}</span>
     {onCancel && canCancel(row.status, row.startAt) && <button className="cafe-button secondary" type="button"
-      onClick={() => { if (window.confirm("Cancel this table reservation?")) onCancel(row.reservationId) }}>Cancel reservation</button>}
-  </li>)}</ul> : <p>You haven’t reserved a table yet.</p>
+      onClick={() => { if (window.confirm(t("Cancel this table reservation?"))) onCancel(row.reservationId) }}>{t("Cancel reservation")}</button>}
+  </li>)}</ul> : <p>{t("You haven’t reserved a table yet.")}</p>
 }
 
 export default function TableReservations() {
@@ -60,13 +61,13 @@ export default function TableReservations() {
         key={table.tableId} type="button" aria-pressed={selected === table.tableId && available(table)}
         className={`reservation-table${selected === table.tableId && available(table) ? " selected" : ""}`}
         disabled={!available(table)} onClick={() => setSelected(table.tableId)}>
-        <Coffee size={28} /><h3>Table {table.tableNumber}</h3><p>{table.name}</p>
-        <span><Users size={16} /> {table.capacity} guests</span><small>{available(table) ? t("Available") : t("Unavailable")}</small>
+        <Coffee size={28} /><h3>{t("Table")}{" "} {table.tableNumber}</h3><p>{t(table.name, table.nameAr)}</p>
+        <span><Users size={16} /> {table.capacity} {" "}{t("guests")}</span><small>{available(table) ? t("Available") : t("Unavailable")}</small>
       </button>)}</div>
       {isLoggedIn ? <button className="reservation-submit">{t("Reserve My Table")}</button> :
         <button type="button" className="reservation-submit" onClick={() => requireAccount("confirm a table reservation")}>{t("Reserve My Table")}</button>}
     </form>
-    {message && <p className="reservation-message" role={message.error ? "alert" : "status"}>{message.text}</p>}
+    {message && <p className="reservation-message" role={message.error ? "alert" : "status"}>{t(message.text)}</p>}
     {isLoggedIn && <section className="reservation-panel" id="my-reservations"><h2>{t("My Reservations")}</h2>
       <ReservationList reservations={myReservations} tables={data.tables} onCancel={cancelReservation} />
     </section>}

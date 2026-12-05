@@ -1,8 +1,10 @@
+import { arabicContent } from "../data/arabic"
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
 
 export type Language = "en" | "ar"
 
 const arabic: Readonly<Record<string, string>> = {
+  ...arabicContent,
   "Home": "الرئيسية",
   "Menu": "القائمة",
   "Activities": "الأنشطة",
@@ -201,7 +203,10 @@ const arabic: Readonly<Record<string, string>> = {
   "Chocolate Cookies": "كوكيز بالشوكولاتة"
 }
 
-const LanguageContext = createContext({ language: "en" as Language, setLanguage: (_value: Language) => { void _value }, t: (text: string) => text })
+// eslint-disable-next-line react-refresh/only-export-components
+export const arabicTranslation = (text: string) => Object.hasOwn(arabic, text) ? arabic[text] : undefined
+
+const LanguageContext = createContext({ language: "en" as Language, setLanguage: (_value: Language) => { void _value }, t: (text: string, _arabic?: string) => { void _arabic; return text } })
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguage] = useState<Language>(() => {
@@ -209,11 +214,12 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     catch { return "en" }
   })
   useEffect(() => {
+    document.title = language === "ar" ? "مقهى سكون" : "Soukoun Coffee Shop"
     document.documentElement.lang = language
     document.documentElement.dir = language === "ar" ? "rtl" : "ltr"
     try { localStorage.setItem("soukoun-language", language) } catch { /* Keep the preference for this visit. */ }
   }, [language])
-  return <LanguageContext.Provider value={{ language, setLanguage, t: text => language === "ar" ? arabic[text] ?? text : text }}>
+  return <LanguageContext.Provider value={{ language, setLanguage, t: (text, translation) => language === "ar" ? translation || arabicTranslation(text) || text : text }}>
     {children}
   </LanguageContext.Provider>
 }

@@ -12,13 +12,13 @@ export function BusinessDetails() {
   const { t } = useLanguage()
   const { data } = useShop()
   return <div className="cafe-grid cafe-details">
-    <section className="cafe-panel"><h2>{t("Opening hours")}</h2><p>Sample hours for planning your visit.</p>
+    <section className="cafe-panel"><h2>{t("Opening hours")}</h2><p>{t("Sample hours for planning your visit.")}</p>
       <dl>{data.hours.map(hour => <div key={hour.id}><dt>{t(hour.day)}</dt><dd>{hour.closed ? t("Closed") : `${hour.opens}–${hour.closes}`}</dd></div>)}</dl>
     </section>
     <section className="cafe-panel"><h2>{t("Visit and contact")}</h2>
-      <p>Business address · To be provided by the owner</p>
-      <p>Telephone · To be provided by the owner</p>
-      <p>Email · To be provided by the owner</p>
+      <p>{t("Business address · To be provided by the owner")}</p>
+      <p>{t("Telephone · To be provided by the owner")}</p>
+      <p>{t("Email · To be provided by the owner")}</p>
     </section>
   </div>
 }

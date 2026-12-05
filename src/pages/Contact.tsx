@@ -35,11 +35,11 @@ export default function Contact() {
           <label>{t("Subject")}<input name="subject" required maxLength={120} /></label>
           <label>{t("Message")}<textarea name="message" required maxLength={2000} rows={4} /></label>
           <button className="cafe-button">{t("Send message")}</button>
-          {feedback && <p role="status">{feedback}</p>}
+          {feedback && <p role="status">{t(feedback)}</p>}
         </form>
       </section>
       <section className="cafe-panel"><h2>{t("Frequently asked questions")}</h2>
-        {data.faqs.map(row => <details key={row.id}><summary>{row.question}</summary><p>{row.answer}</p></details>)}
+        {data.faqs.map(row => <details key={row.id}><summary>{t(row.question, row.questionAr)}</summary><p>{t(row.answer, row.answerAr)}</p></details>)}
       </section>
     </div>
   </div>

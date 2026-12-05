@@ -16,15 +16,17 @@ import matchaLatte from "../assets/matcha-latte.jpg"
 import pancakeStack from "../assets/pancake-stack.jpg"
 import tiramisu from "../assets/tiramisu.jpg"
 
-export const menuCategories = [{ id: 1, name: "drinks" }, { id: 2, name: "food" }, { id: 3, name: "desserts" }]
+export const menuCategories: { id: number; name: string; nameAr?: string }[] = [{ id: 1, name: "drinks" }, { id: 2, name: "food" }, { id: 3, name: "desserts" }]
 
 export interface MenuItem {
   id: number
   name: string
+  nameAr?: string
   price: number
   image: string
   categoryId: number
   description?: string
+  descriptionAr?: string
   available?: boolean
   featured?: "Recommended" | "Bestseller"
   sampleImage?: boolean
