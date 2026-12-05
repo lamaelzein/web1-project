@@ -1,14 +1,18 @@
+import { useLanguage } from "../context/LanguageContext"
 import { useState, type FormEvent } from "react"
 import { Link } from "react-router-dom"
 import { CalendarDays } from "lucide-react"
 import { useShop } from "../context/ShopContext"
 import { useCart } from "../context/CartContext"
+import { useAccountAccess } from "../layouts/AccessPrompt"
 import type { Activity } from "../data/shopData"
 import { PageIntro, ShopDialog } from "./ShopUI"
 
 export default function Activities() {
+  const { t } = useLanguage()
   const { data, remaining, book, now } = useShop()
   const { addToCart } = useCart()
+  const requireAccount = useAccountAccess()
   const [category, setCategory] = useState(0)
   const [selected, setSelected] = useState<Activity | null>(null)
   const [sessionId, setSessionId] = useState(0)
@@ -23,6 +27,7 @@ export default function Activities() {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (!requireAccount("book a workshop")) return
     const result = book(sessionId, participants, Date.now())
     if (typeof result === "string") { setError(result); return }
     addToCart({
@@ -34,14 +39,14 @@ export default function Activities() {
   }
 
   return <div className="cafe-page">
-    <PageIntro title="Activities & workshops">Take a little time to make something beautiful.</PageIntro>
+    <PageIntro title={t("Activities & workshops")}>{t("Take a little time to make something beautiful.")}</PageIntro>
     <label className="cafe-filter">Activity category
       <select value={category} onChange={event => setCategory(Number(event.target.value))}>
         <option value={0}>All activities</option>
         {data.activityCategories.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
       </select>
     </label>
-    {message && <p className="cafe-panel" role="status">{message} <Link to="/dashboard/cart">View cart</Link></p>}
+    {message && <p className="cafe-panel" role="status">{message} <Link to="/cart">View cart</Link></p>}
     {!visible.length && <p>No activities in this category yet.</p>}
     <div className="cafe-grid">{visible.map(activity => {
       const sessions = sessionsFor(activity.id)
@@ -56,23 +61,24 @@ export default function Activities() {
             {session.cancelled ? "Cancelled" : `${remaining(session)} of ${session.capacity} places available`}</span>
           </li>)}</ul> : <p>No upcoming sessions.</p>}
           <button className="cafe-button" disabled={!sessions.some(available)} onClick={() => {
+            if (!requireAccount("book a workshop")) return
             setSelected(activity); setSessionId(sessions.find(available)?.id ?? 0); setParticipants(1); setError("")
-          }}>Book Activity</button>
+          }}>{t("Book Activity")}</button>
         </div>
       </article>
     })}</div>
     {selected && <ShopDialog title={`Book ${selected.name}`} onClose={() => setSelected(null)}>
       <form className="cafe-form" onSubmit={submit}>
-        <label>Session<select required value={sessionId} onChange={event => setSessionId(Number(event.target.value))}>
+        <label>{t("Session")}<select required value={sessionId} onChange={event => setSessionId(Number(event.target.value))}>
           {sessionsFor(selected.id).filter(available).map(session => <option key={session.id} value={session.id}>
             {new Date(session.startAt).toLocaleString()} · {remaining(session)} places
           </option>)}
         </select></label>
-        <label>Participants<input type="number" min={1} max={data.sessions.filter(session => session.id === sessionId).map(remaining)[0] ?? 1}
+        <label>{t("Participants")}<input type="number" min={1} max={data.sessions.filter(session => session.id === sessionId).map(remaining)[0] ?? 1}
           value={participants} required onChange={event => setParticipants(Number(event.target.value))} /></label>
         <p>Total · ${(participants * selected.price).toFixed(2)}</p>
         {error && <p role="alert">{error}</p>}
-        <button className="cafe-button">Add booking to cart</button>
+        <button className="cafe-button">{t("Add booking to cart")}</button>
       </form>
     </ShopDialog>}
   </div>

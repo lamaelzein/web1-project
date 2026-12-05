@@ -3,8 +3,8 @@ import { useLocation } from "react-router-dom"
 import { shopSeed, sampleDate, type Activity, type ActivitySession, type Booking, type ContactMessage, type Ingredient, type RecipeLine, type Status, type StockPurchase, type Supplier, type TableReservation } from "../data/shopData"
 import { useAuth } from "./AuthContext"
 
-interface AccountPreview { email: string; firstName: string; lastName: string; role: "Customer"; active: boolean }
-interface ShopData extends typeofSeed {
+export interface AccountPreview { email: string; firstName: string; lastName: string; role: "Customer"; active: boolean }
+export interface ShopData extends typeofSeed {
   bookings: Booking[]
   reservations: TableReservation[]
   messages: ContactMessage[]
@@ -49,16 +49,25 @@ function loadShop(): ShopData {
   }
 }
 
-function useShopState() {
+export interface ShopPreview {
+  ownerId: string
+  customers: AccountPreview[]
+  records: Partial<ShopData>
+}
+
+function useShopState(preview?: ShopPreview) {
   const { getCurrentCustomer } = useAuth()
-  const [data, renderData] = useState(loadShop)
+  const [data, renderData] = useState<ShopData>(() => preview ? {
+    ...shopSeed, bookings: [], reservations: [], messages: [], ingredients: [],
+    recipes: [], suppliers: [], purchases: [], inactiveAccounts: [], ...preview.records,
+  } : loadShop())
   const latest = useRef(data)
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
     const interval = window.setInterval(() => setNow(Date.now()), 30_000)
     return () => window.clearInterval(interval)
   }, [])
-  const customer = getCurrentCustomer()
+  const ownerId = preview?.ownerId ?? getCurrentCustomer()?.email
 
   function setData(change: (previous: ShopData) => ShopData) {
     const next = change(latest.current)
@@ -122,15 +131,15 @@ function useShopState() {
   }
 
   function getCustomers(): AccountPreview[] {
-    return readList<Omit<AccountPreview, "role" | "active">>("users").map(({ email, firstName, lastName }) => ({
+    return (preview?.customers ?? []).map(({ email, firstName, lastName }) => ({
       email, firstName, lastName, role: "Customer", active: !data.inactiveAccounts.includes(email),
     }))
   }
 
   return {
-    data, setData, now, remaining, book, reserve, cancelBooking, cancelReservation, sendMessage, getCustomers,
-    myBookings: data.bookings.filter(row => row.userId === customer?.email),
-    myReservations: data.reservations.filter(row => row.userId === customer?.email),
+    data, setData, now, remaining, book, reserve, cancelBooking, cancelReservation, sendMessage, getCustomers, ownerId,
+    myBookings: data.bookings.filter(row => preview ? true : row.userId === ownerId),
+    myReservations: data.reservations.filter(row => preview ? true : row.userId === ownerId),
   }
 }
 
@@ -152,9 +161,9 @@ export function tableAvailable(data: ShopData, tableId: number, startAt: string,
 
 const ShopContext = createContext<ReturnType<typeof useShopState> | null>(null)
 
-export function ShopProvider({ children }: { children: ReactNode }) {
+export function ShopProvider({ children, preview }: { children: ReactNode; preview?: ShopPreview }) {
   useLocation()
-  const value = useShopState()
+  const value = useShopState(preview)
   return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>
 }
 

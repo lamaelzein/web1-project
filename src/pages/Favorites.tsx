@@ -1,3 +1,4 @@
+import { useLanguage } from "../context/LanguageContext"
 import { ArrowRight, Flower2, Heart, ShoppingBag } from "lucide-react"
 import { Link } from "react-router-dom"
 import { useCart } from "../context/CartContext"
@@ -7,6 +8,7 @@ import { ProductRating } from "./ProductReviews"
 import "./Favorites.css"
 
 export default function Favorites() {
+  const { t } = useLanguage()
   const { isFavorite, toggleFavorite } = useFavorites()
   const { addToCart, cart } = useCart()
   const { data } = useShop()
@@ -16,8 +18,8 @@ export default function Favorites() {
     <section className="favorites-page" aria-labelledby="favorites-title">
       <header className="favorites-hero">
         <Flower2 size={28} aria-hidden="true" />
-        <h1 id="favorites-title">My Favorites</h1>
-        <p>All the little things that make your day sweeter.</p>
+        <h1 id="favorites-title">{t("My Favorites")}</h1>
+        <p>{t("All the little things that make your day sweeter.")}</p>
         <p className="favorites-count" role="status">
           {savedItems.length} {savedItems.length === 1 ? "saved product" : "saved products"}
         </p>
@@ -28,8 +30,8 @@ export default function Favorites() {
           <span className="favorites-empty-icon"><Heart size={30} aria-hidden="true" /></span>
           <h2>No favorites yet</h2>
           <p>Tap the heart on any menu item to save it here.</p>
-          <Link className="favorites-action" to="/dashboard/menu">
-            Explore Menu <ArrowRight size={16} aria-hidden="true" />
+          <Link className="favorites-action" to="/menu">
+            {t("Explore Menu")} <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </div>
       ) : (
@@ -63,7 +65,7 @@ export default function Favorites() {
                     aria-label={`Add ${item.name} to cart`}
                     onClick={() => addToCart(item)}
                   >
-                    <ShoppingBag size={16} aria-hidden="true" /> {item.available === false ? "Unavailable" : "Add to cart"}
+                    <ShoppingBag size={16} aria-hidden="true" /> {item.available === false ? t("Unavailable") : t("Add to cart")}
                   </button>
                   <p className="favorites-cart-count" role="status">
                     {quantity > 0 && `${quantity} in cart`}

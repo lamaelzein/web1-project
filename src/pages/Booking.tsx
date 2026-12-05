@@ -1,3 +1,4 @@
+import { useLanguage } from "../context/LanguageContext"
 import { useState } from "react"
 import { Link } from "react-router-dom"
 import { canCancel, useShop } from "../context/ShopContext"
@@ -18,16 +19,17 @@ export function BookingList({ bookings, onCancel }: { bookings: Booking[]; onCan
 }
 
 export default function Bookings() {
+  const { t } = useLanguage()
   const { myBookings, cancelBooking } = useShop()
   const { removeFromCart } = useCart()
   const [filter, setFilter] = useState("All")
   const visible = myBookings.filter(row => filter === "All" || row.status === filter ||
     (filter === "Upcoming" && canCancel(row.status, row.startAt)))
   return <div className="cafe-page">
-    <PageIntro title="My Bookings">Keep track of the time you’ve set aside for yourself.</PageIntro>
+    <PageIntro title={t("My Bookings")}>{t("Keep track of the time you’ve set aside for yourself.")}</PageIntro>
     <div className="cafe-toolbar"><label>Show bookings<select value={filter} onChange={event => setFilter(event.target.value)}>
       {["All", "Upcoming", "Completed", "Cancelled"].map(option => <option key={option}>{option}</option>)}
-    </select></label><Link className="cafe-button" to="/dashboard/activities">Explore activities</Link></div>
+    </select></label><Link className="cafe-button" to="/activities">Explore activities</Link></div>
     <BookingList bookings={visible} onCancel={id => { cancelBooking(id); removeFromCart(id) }} />
   </div>
 }

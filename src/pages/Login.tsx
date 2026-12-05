@@ -1,171 +1,110 @@
-import { useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { useLanguage } from "../context/LanguageContext"
+import { useState, type FormEvent } from "react"
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom"
+import { Eye, EyeOff, Flower2, LoaderCircle } from "lucide-react"
+import { useAuth } from "../context/AuthContext"
 import { useCart } from "../context/CartContext"
+import logoLight from "../assets/soukoun-logo-light.svg"
+import photo from "../assets/coffee2.jpg"
 
-type Mode = "login" | "register"
-
-function Login() {
-  const navigate = useNavigate()
-  const { loadUserData } = useCart()
-  const [mode, setMode] = useState<Mode>("login")
-  const [form, setForm] = useState({ firstName: "", lastName: "", email: "", password: "" })
-  const [error, setError] = useState("")
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setForm(f => ({ ...f, [e.target.name]: e.target.value }))
-    setError("")
-  }
-
-  const handleRegister = () => {
-    if (!form.firstName || !form.email || !form.password) {
-      setError("Please fill in all required fields.")
-      return
-    }
-    const users = JSON.parse(localStorage.getItem("users") || "[]")
-    if (users.find((u: { email: string }) => u.email === form.email)) {
-      setError("This email is already registered.")
-      return
-    }
-    const newUser = {
-      firstName: form.firstName,
-      lastName: form.lastName,
-      email: form.email,
-      password: form.password,
-    }
-    localStorage.setItem("users", JSON.stringify([...users, newUser]))
-    setError("")
-    setMode("login")
-    setForm({ firstName: "", lastName: "", email: form.email, password: "" })
-  }
-
-  const handleLogin = () => {
-    if (!form.email || !form.password) {
-      setError("Please enter your email and password.")
-      return
-    }
-    const users = JSON.parse(localStorage.getItem("users") || "[]")
-    const user = users.find(
-      (u: { email: string; password: string }) =>
-        u.email === form.email && u.password === form.password
-    )
-    if (!user) {
-      setError("Incorrect email or password.")
-      return
-    }
-
-    localStorage.setItem("user", JSON.stringify(user))
-    localStorage.setItem("token", "logged-in")
-    localStorage.setItem("currentUserEmail", form.email)
-
-    // Load this specific user's data into CartContext
-    loadUserData(form.email)
-
-    navigate("/dashboard")
-  }
-
-  const inputStyle = {
-    width: "100%", padding: "10px 14px", fontSize: 14,
-    border: "0.5px solid #f0d8d2", borderRadius: 10,
-    background: "#fdf6f4", color: "#3d1f1a",
-    outline: "none", boxSizing: "border-box" as const, marginTop: 4,
-  }
-
-  return (
-    <div style={{
-      minHeight: "100vh", background: "#fdf6f4",
-      display: "flex", alignItems: "center", justifyContent: "center",
-      fontFamily: "sans-serif", padding: 20,
-    }}>
-      <div style={{
-        background: "#fff", border: "0.5px solid #f0d8d2",
-        borderRadius: 20, padding: "40px 36px",
-        width: "100%", maxWidth: 400,
-      }}>
-
-        <div style={{ textAlign: "center", marginBottom: 28 }}>
-          <div style={{
-            width: 52, height: 52, borderRadius: "50%",
-            background: "#2d1a1a", display: "flex",
-            alignItems: "center", justifyContent: "center",
-            fontSize: 24, margin: "0 auto 12px",
-          }}>☕</div>
-          <h1 style={{ fontSize: 22, fontWeight: 500, color: "#3d1f1a", margin: "0 0 4px" }}>Soukoun</h1>
-          <p style={{ fontSize: 13, color: "#b08070", margin: 0 }}>Your cozy corner ✨</p>
-        </div>
-
-        <div style={{
-          display: "flex", background: "#fdf6f4",
-          borderRadius: 999, padding: 4, marginBottom: 24,
-          border: "0.5px solid #f0d8d2",
-        }}>
-          {(["login", "register"] as Mode[]).map(m => (
-            <button key={m} onClick={() => { setMode(m); setError("") }} style={{
-              flex: 1, padding: "8px 0", borderRadius: 999, border: "none",
-              background: mode === m ? "#2d1a1a" : "transparent",
-              color: mode === m ? "#f5e6e0" : "#b08070",
-              fontSize: 13, fontWeight: mode === m ? 500 : 400,
-              cursor: "pointer", transition: "all 0.15s",
-            }}>
-              {m === "login" ? "Sign in" : "Register"}
-            </button>
-          ))}
-        </div>
-
-        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          {mode === "register" && (
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-              <div>
-                <label style={{ fontSize: 12, color: "#b08070" }}>First name *</label>
-                <input name="firstName" style={inputStyle} placeholder="Lama"
-                  value={form.firstName} onChange={handleChange} />
-              </div>
-              <div>
-                <label style={{ fontSize: 12, color: "#b08070" }}>Last name</label>
-                <input name="lastName" style={inputStyle} placeholder="El Zein"
-                  value={form.lastName} onChange={handleChange} />
-              </div>
-            </div>
-          )}
-          <div>
-            <label style={{ fontSize: 12, color: "#b08070" }}>Email *</label>
-            <input name="email" type="email" style={inputStyle} placeholder="you@email.com"
-              value={form.email} onChange={handleChange} />
-          </div>
-          <div>
-            <label style={{ fontSize: 12, color: "#b08070" }}>Password *</label>
-            <input name="password" type="password" style={inputStyle} placeholder="••••••••"
-              value={form.password} onChange={handleChange} />
-          </div>
-        </div>
-
-        {error && (
-          <p style={{ fontSize: 12, color: "#f09595", margin: "12px 0 0", textAlign: "center" }}>
-            {error}
-          </p>
-        )}
-
-        <button
-          onClick={mode === "login" ? handleLogin : handleRegister}
-          style={{
-            width: "100%", marginTop: 20, padding: "11px 0",
-            background: "#2d1a1a", color: "#f5e6e0", border: "none",
-            borderRadius: 999, fontSize: 14, fontWeight: 500, cursor: "pointer",
-          }}
-          onMouseEnter={e => (e.currentTarget.style.background = "#c97b63")}
-          onMouseLeave={e => (e.currentTarget.style.background = "#2d1a1a")}
-        >
-          {mode === "login" ? "Sign in" : "Create account"}
-        </button>
-
-        <p style={{ fontSize: 12, color: "#b08070", textAlign: "center", marginTop: 16 }}>
-          {mode === "login"
-            ? <><span>No account yet? </span><span style={{ color: "#c97b63", cursor: "pointer" }} onClick={() => setMode("register")}>Register here</span></>
-            : <><span>Already have an account? </span><span style={{ color: "#c97b63", cursor: "pointer" }} onClick={() => setMode("login")}>Sign in</span></>
-          }
-        </p>
-      </div>
-    </div>
-  )
+function safeReturnTo(value: unknown) {
+  return typeof value === "string" && value.startsWith("/") && !value.startsWith("//") && !value.includes("\\") &&
+    !/^\/(admin-preview|login)(?:[/?#]|$)/i.test(value) ? value : "/"
 }
 
-export default Login
+export default function Login() {
+  const { t } = useLanguage()
+  const [query] = useSearchParams()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const { signIn, register } = useAuth()
+  const { loadUserData } = useCart()
+  const registering = query.get("mode") === "register"
+  const [showPassword, setShowPassword] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  const [success, setSuccess] = useState("")
+  const [savedEmail, setSavedEmail] = useState("")
+  const returnTo = safeReturnTo((location.state as { returnTo?: unknown } | null)?.returnTo)
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy) return
+    const values = new FormData(event.currentTarget)
+    const email = String(values.get("email") ?? "").trim()
+    const password = String(values.get("password") ?? "")
+    setError("")
+    setSuccess("")
+    setBusy(true)
+    await new Promise(resolve => window.setTimeout(resolve, 180))
+    try {
+      if (registering) {
+        const firstName = String(values.get("firstName") ?? "").trim()
+        const lastName = String(values.get("lastName") ?? "").trim()
+        if (!firstName || !lastName) { setError("Enter your first and last name."); return }
+        if (password.length < 8) { setError("Use at least eight characters for your password."); return }
+        if (password !== values.get("confirmation")) { setError("Your passwords do not match."); return }
+        if (!register({ firstName, lastName, email, password })) { setError("An account with that email already exists."); return }
+        setSavedEmail(email)
+        setSuccess("Account created. Sign in to get started.")
+        navigate("/login", { replace: true, state: { returnTo } })
+        return
+      }
+      const customer = signIn(email, password)
+      if (!customer) { setError("That email and password combination was not recognized."); return }
+      loadUserData(customer.email)
+      navigate(import.meta.env.DEV && customer.role === "Administrator" ? "/admin-preview" : returnTo, { replace: true })
+    } catch {
+      setError("Your account could not be saved or opened in this browser.")
+    } finally { setBusy(false) }
+  }
+
+  function changeMode() {
+    setError("")
+    setSuccess("")
+    setShowPassword(false)
+  }
+
+  return <main className="auth-page">
+    <section className="auth-photo">
+      <img className="auth-photo-image" src={photo} alt="Freshly prepared coffee with latte art" fetchPriority="high" />
+      <div className="auth-photo-content">
+        <Link to="/" aria-label="Soukoun home"><img src={logoLight} alt="Soukoun Coffee & Calm" /></Link>
+        <div><Flower2 className="auth-flower" size={40} aria-hidden="true" />
+          <p>A little coffee.<br />A little creativity.<br />A lot of calm.</p>
+        </div>
+      </div>
+    </section>
+    <section className="auth-form-section">
+      <div className="auth-card" key={registering ? "registration" : "login"}>
+        <Link className="auth-back" to="/">{t("Back to Home")}</Link>
+        <h1>{registering ? t("Make yourself at home") : t("Welcome Back")}</h1>
+        <p>{registering ? "Create an account for favorites, bookings, and rewards." : "Sign in to pick up where you left off."}</p>
+        <form className="auth-form cafe-form" onSubmit={submit}>
+          {registering && <div className="auth-names">
+            <label>{t("First name")}<input name="firstName" autoComplete="given-name" required maxLength={70} /></label>
+            <label>{t("Last name")}<input name="lastName" autoComplete="family-name" required maxLength={70} /></label>
+          </div>}
+          <label>{t("Email")}<input name="email" type="email" autoComplete="email" defaultValue={savedEmail} required maxLength={180} /></label>
+          <div className="auth-password">
+            <label>{t("Password")}<input name="password" type={showPassword ? "text" : "password"} autoComplete={registering ? "new-password" : "current-password"} required minLength={registering ? 8 : undefined} /></label>
+            <button type="button" className="store-icon" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(value => !value)}>
+              {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+            </button>
+          </div>
+          {registering && <label>{t("Confirm password")}<input name="confirmation" type={showPassword ? "text" : "password"} autoComplete="new-password" required /></label>}
+          {error && <p className="auth-feedback" role="alert">{error}</p>}
+          {success && <p className="auth-feedback success" role="status">{success}</p>}
+          <button className="cafe-button auth-submit" disabled={busy} aria-busy={busy}>
+            {busy && <LoaderCircle size={18} className="auth-spinner" aria-hidden="true" />}
+            {busy ? t("Please wait…") : registering ? "Create Account" : "Sign In"}
+          </button>
+        </form>
+        <p className="auth-switch">{registering ? "Already have an account?" : "New to Soukoun?"}{" "}
+          <Link to={registering ? "/login" : "/login?mode=register"} state={{ returnTo }} onClick={changeMode}>{registering ? t("Sign In") : t("Create Account")}</Link>
+        </p>
+        <Link className="cafe-button secondary auth-guest" to="/">{t("Continue as Guest")}</Link>
+      </div>
+    </section>
+  </main>
+}

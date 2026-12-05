@@ -1,8 +1,11 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from "react"
+import { useLanguage } from "../context/LanguageContext"
+import { useId, useState, type FormEvent } from "react"
 import { MessageCircle, Star, X } from "lucide-react"
 import { REVIEW_COMMENT_LIMIT, useReviews } from "../context/ReviewsContext"
 import type { MenuItem } from "../data/menuItems"
 import "./ProductReviews.css"
+import { useAccountAccess } from "../layouts/AccessPrompt"
+import { useShopDialog } from "./ShopUI"
 
 const ratings = [1, 2, 3, 4, 5]
 
@@ -17,6 +20,7 @@ function RatingStars({ value }: { value: number }) {
 }
 
 export function ProductRating({ menuItemId }: { menuItemId: number }) {
+  const { t } = useLanguage()
   const { getReviews, getAverageRating } = useReviews()
   const count = getReviews(menuItemId).length
   const average = getAverageRating(menuItemId)
@@ -24,12 +28,14 @@ export function ProductRating({ menuItemId }: { menuItemId: number }) {
   return (
     <div className="product-review-summary">
       <RatingStars value={average} />
-      <span>{count === 0 ? "No reviews yet" : `${average.toFixed(1)}/5 · ${count} ${count === 1 ? "review" : "reviews"}`}</span>
+      <span>{count === 0 ? t("No reviews yet") : `${average.toFixed(1)}/5 · ${count} ${count === 1 ? "review" : "reviews"}`}</span>
     </div>
   )
 }
 
 export default function ProductReviews({ item, onClose }: { item: MenuItem; onClose: () => void }) {
+  const { t } = useLanguage()
+  const requireAccount = useAccountAccess()
   const { currentCustomerId, getReviews, addReview, editReview, deleteReview } = useReviews()
   const productReviews = getReviews(item.id)
   const ownReview = productReviews.find(review => review.userId === currentCustomerId)
@@ -37,25 +43,14 @@ export default function ProductReviews({ item, onClose }: { item: MenuItem; onCl
   const [rating, setRating] = useState(0)
   const [comment, setComment] = useState("")
   const [error, setError] = useState("")
-  const dialogRef = useRef<HTMLDialogElement>(null)
+  const { ref: dialogRef, close: closeDialog } = useShopDialog(onClose)
   const id = useId()
-
-  useEffect(() => {
-    const dialog = dialogRef.current
-    dialog?.showModal()
-    return () => dialog?.close()
-  }, [])
 
   function resetForm() {
     setEditing(false)
     setRating(0)
     setComment("")
     setError("")
-  }
-
-  function closeDialog() {
-    dialogRef.current?.close()
-    onClose()
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -91,7 +86,7 @@ export default function ProductReviews({ item, onClose }: { item: MenuItem; onCl
       </header>
 
       <section className="product-review-list" aria-labelledby={`${id}-list`}>
-        <h3 id={`${id}-list`}>Customer reviews</h3>
+        <h3 id={`${id}-list`}>{t("Customer reviews")}</h3>
         {productReviews.length === 0 && (
           <div className="product-review-empty">
             <MessageCircle size={24} aria-hidden="true" />
@@ -116,13 +111,13 @@ export default function ProductReviews({ item, onClose }: { item: MenuItem; onCl
                   setComment(review.comment)
                   setError("")
                   setEditing(true)
-                }}>Edit</button>
+                }}>{t("Edit")}</button>
                 <button type="button" onClick={() => {
                   if (window.confirm("Delete your review for this product?")) {
                     deleteReview(review.reviewId)
                     resetForm()
                   }
-                }}>Delete</button>
+                }}>{t("Delete")}</button>
               </div>
             )}
           </article>
@@ -133,7 +128,7 @@ export default function ProductReviews({ item, onClose }: { item: MenuItem; onCl
         <form className="product-review-form" onSubmit={handleSubmit}>
           <h3>{editing ? "Edit your review" : "Write a review"}</h3>
           <fieldset>
-            <legend>Your rating</legend>
+            <legend>{t("Your rating")}</legend>
             <div className="product-review-picker">
               {ratings.map(value => (
                 <label key={value}>
@@ -150,7 +145,7 @@ export default function ProductReviews({ item, onClose }: { item: MenuItem; onCl
               ))}
             </div>
           </fieldset>
-          <label htmlFor={`${id}-comment`}>Comment (optional)</label>
+          <label htmlFor={`${id}-comment`}>{t("Comment (optional)")}</label>
           <textarea
             id={`${id}-comment`}
             rows={3}
@@ -162,13 +157,13 @@ export default function ProductReviews({ item, onClose }: { item: MenuItem; onCl
           {error && <p role="alert">{error}</p>}
           <div className="product-review-actions">
             <button type="submit" className="product-review-primary">
-              {editing ? "Save changes" : "Submit Review"}
+              {editing ? t("Save changes") : t("Submit Review")}
             </button>
-            {editing && <button type="button" onClick={resetForm}>Cancel</button>}
+            {editing && <button type="button" onClick={resetForm}>{t("Cancel")}</button>}
           </div>
         </form>
       )}
-      {!currentCustomerId && <p>Sign in to leave a review.</p>}
+      {!currentCustomerId && <button className="product-review-primary" type="button" onClick={() => requireAccount("leave a review")}>Sign in to leave a review</button>}
     </dialog>
   )
 }

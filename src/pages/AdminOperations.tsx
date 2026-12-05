@@ -1,9 +1,17 @@
 import { useState } from "react"
-import { useAuth } from "../context/AuthContext"
 import { useCart } from "../context/CartContext"
 import { useShop } from "../context/ShopContext"
 import type { Status } from "../data/shopData"
 import { Editor } from "./AdminEditor"
+
+const orderStatuses = ["All", "Pending", "Confirmed", "Completed", "Cancelled"]
+const paymentStatuses = ["All", "Pending", "Paid", "Failed", "Refunded"]
+
+function StatusFilter({ value, change, payment = false }: { value: string; change: (value: string) => void; payment?: boolean }) {
+  return <label>{payment ? "Payment status" : "Status"}<select value={value} onChange={event => change(event.target.value)}>
+    {(payment ? paymentStatuses : orderStatuses).map(status => <option key={status}>{status}</option>)}
+  </select></label>
+}
 
 function StatusActions({ status, change }: { status: Status; change: (status: Status) => void }) {
   if (status !== "Pending" && status !== "Confirmed") return null
@@ -14,14 +22,16 @@ function StatusActions({ status, change }: { status: Status; change: (status: St
   </div>
 }
 
-export function AdminSessions() {
+export function AdminSessions({ view }: { view?: "sessions" | "bookings" }) {
   const { data, setData, myBookings } = useShop()
-  const { getCurrentCustomer } = useAuth()
   const { history, removeFromCart } = useCart()
   const [message, setMessage] = useState("")
-  const email = getCurrentCustomer()?.email
+  const [filter, setFilter] = useState("All")
+  const [query, setQuery] = useState("")
+  const found = myBookings.filter(row => (filter === "All" || row.status === filter) &&
+    row.name.toLowerCase().includes(query.trim().toLowerCase()))
   return <>
-    <Editor title="Sessions" fields={[
+    {view !== "bookings" && <Editor title="Sessions" fields={[
       { key: "activityId", label: "Activity", options: data.activities.map(row => ({ value: row.id, label: row.name })) },
       { key: "startAt", label: "Date and time", type: "datetime-local" },
       { key: "capacity", label: "Capacity", type: "number", min: 1 }, { key: "cancelled", label: "Cancelled", type: "checkbox" },
@@ -40,15 +50,17 @@ export function AdminSessions() {
       if (!cancelled && Date.parse(startAt) <= Date.now()) return "Choose a future session date."
       if (old && reserved.length && (activityId !== old.activityId || Date.parse(startAt) !== Date.parse(old.startAt))) return "Cancel this booked session and create a replacement to change its date or activity."
       const updated = { id: old?.id ?? Date.now(), activityId, startAt, capacity, cancelled }
-      if (cancelled) reserved.filter(row => row.userId === email).forEach(row => removeFromCart(row.id))
+      if (cancelled) reserved.forEach(row => removeFromCart(row.id))
       setData(previous => ({ ...previous, sessions: old ? previous.sessions.map(row => row.id === old.id ? updated : row) : [...previous.sessions, updated],
         bookings: previous.bookings.map(row => cancelled && row.sessionId === updated.id && row.status !== "Completed" ? { ...row, status: "Cancelled" } : row),
       }))
-    }} />
-    <section className="cafe-panel"><h2>Customer bookings</h2>
-      {!myBookings.length && <p>No bookings yet.</p>}
+    }} />}
+    {view !== "sessions" && <section className="cafe-panel"><h2>Customer bookings</h2>
+      <div className="cafe-toolbar"><label>Search activities<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>
+        <StatusFilter value={filter} change={setFilter} /></div>
+      {!found.length && <p>No matching bookings.</p>}
       {message && <p role="status">{message}</p>}
-      <ul className="cafe-records">{myBookings.map(row => <li key={row.id}><div><strong>{row.name}</strong>
+      <ul className="cafe-records">{found.map(row => <li key={row.id}><div><strong>{row.name}</strong>
         <p>{new Date(row.startAt).toLocaleString()} · {row.participants} participants · {row.status}</p></div>
         <StatusActions status={row.status} change={status => {
           if (row.sessionId && status !== "Cancelled" && !history.some(order =>
@@ -56,44 +68,42 @@ export function AdminSessions() {
             setMessage("Complete checkout before confirming this booking."); return
           }
           if (status === "Cancelled") removeFromCart(row.id)
-          setData(previous => ({ ...previous, bookings: previous.bookings.map(entry => entry.id === row.id && entry.userId === email ? { ...entry, status } : entry) }))
+          setData(previous => ({ ...previous, bookings: previous.bookings.map(entry => entry.id === row.id ? { ...entry, status } : entry) }))
           setMessage("Booking updated.")
         }} />
       </li>)}</ul>
-    </section>
+    </section>}
   </>
 }
 
-export function AdminOrders() {
+export function AdminOrders({ payments = false }: { payments?: boolean }) {
   const { history, updateOrder } = useCart()
   const { setData } = useShop()
-  const { getCurrentCustomer } = useAuth()
   const [filter, setFilter] = useState("All")
   const [query, setQuery] = useState("")
   const [message, setMessage] = useState("")
-  const rows = history.filter(row => (filter === "All" || (row.status ?? "Completed") === filter) &&
+  const rows = history.filter(row => (!payments || row.payment) &&
+    (filter === "All" || (payments ? row.payment?.status : row.status ?? "Completed") === filter) &&
     `${row.id} ${row.items.map(item => item.name).join(" ")}`.toLowerCase().includes(query.trim().toLowerCase()))
 
   function change(id: string, action: Parameters<typeof updateOrder>[1]) {
     if (!updateOrder(id, action)) { setMessage("That order or payment transition is unavailable."); return }
     setMessage("Order updated.")
     if (action === "Cancelled" || action === "Refund payment") {
-      const owner = getCurrentCustomer()?.email
       const bookings = history.find(row => row.id === id)?.items.map(item => item.bookingId) ?? []
-      setData(previous => ({ ...previous, bookings: previous.bookings.map(row => row.userId === owner &&
+      setData(previous => ({ ...previous, bookings: previous.bookings.map(row =>
         bookings.includes(row.id) && row.status !== "Completed" ? { ...row, status: "Cancelled" } : row) }))
     }
   }
-  return <section className="cafe-panel"><h2>Orders and payments</h2>
+  return <section className="cafe-panel"><h2>{payments ? "Payment records" : "Orders and payments"}</h2>
     <div className="cafe-toolbar"><label>Search orders<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>
-      <label>Status<select value={filter} onChange={event => setFilter(event.target.value)}>
-        {["All", "Pending", "Confirmed", "Completed", "Cancelled"].map(value => <option key={value}>{value}</option>)}</select></label></div>
+      <StatusFilter value={filter} change={setFilter} payment={payments} /></div>
     {message && <p role="status">{message}</p>}{!rows.length && <p>No matching orders.</p>}
     <ul className="cafe-records">{rows.map(row => <li key={row.id}><div>
       <strong>${row.total.toFixed(2)} · {row.status ?? "Completed"}</strong><p>{row.id}</p>
       {row.payment && <p>{row.payment.method} · {row.payment.status}</p>}
       <ul>{row.items.map(item => <li key={item.id}>{item.name} × {item.participants ?? item.quantity} · ${(item.price * item.quantity).toFixed(2)}</li>)}</ul>
-      {row.status && <StatusActions status={row.status} change={action => change(row.id, action)} />}
+      {!payments && row.status && <StatusActions status={row.status} change={action => change(row.id, action)} />}
       {row.status !== "Cancelled" && row.status !== "Completed" && <div className="cafe-toolbar">
         {row.payment?.method === "Cash" && row.payment.status === "Pending" && <button className="cafe-button" onClick={() => change(row.id, "Receive cash")}>Confirm cash receipt</button>}
         {row.payment?.status === "Pending" && <button className="cafe-button secondary" onClick={() => change(row.id, "Fail payment")}>Mark failed</button>}
@@ -103,11 +113,12 @@ export function AdminOrders() {
   </section>
 }
 
-export function AdminTables() {
+export function AdminTables({ view }: { view?: "tables" | "reservations" }) {
   const { data, setData, myReservations } = useShop()
-  const { getCurrentCustomer } = useAuth()
+  const [filter, setFilter] = useState("All")
+  const found = myReservations.filter(row => filter === "All" || row.status === filter)
   return <>
-    <Editor title="Coffee tables" defaults={{ active: true }} fields={[
+    {view !== "reservations" && <Editor title="Coffee tables" defaults={{ active: true }} fields={[
       { key: "name", label: "Display name" }, { key: "tableNumber", label: "Table number", type: "number", min: 1 },
       { key: "capacity", label: "Guest capacity", type: "number", min: 1 }, { key: "active", label: "Active", type: "checkbox" },
     ]} rows={data.tables.map(row => ({
@@ -121,29 +132,28 @@ export function AdminTables() {
         Date.parse(row.endAt) > Date.now() && row.numberOfGuests > capacity)) return "Capacity must cover existing reservations."
       const updated = { tableId: old?.tableId ?? Date.now(), tableNumber, capacity, name: String(values.name), active: Boolean(values.active) }
       setData(previous => ({ ...previous, tables: old ? previous.tables.map(row => row.tableId === old.tableId ? updated : row) : [...previous.tables, updated] }))
-    }} />
-    <section className="cafe-panel"><h2>Customer reservations</h2>
-      {!myReservations.length && <p>No reservations yet.</p>}
-      <ul className="cafe-records">{myReservations.map(row => <li key={row.reservationId}><div>
+    }} />}
+    {view !== "tables" && <section className="cafe-panel"><h2>Customer reservations</h2>
+      <div className="cafe-toolbar"><StatusFilter value={filter} change={setFilter} /></div>
+      {!found.length && <p>No matching reservations.</p>}
+      <ul className="cafe-records">{found.map(row => <li key={row.reservationId}><div>
         <strong>{data.tables.find(table => table.tableId === row.tableId)?.name}</strong>
         <p>{new Date(row.startAt).toLocaleString()} · {row.numberOfGuests} guests · {row.status}</p></div>
         <StatusActions status={row.status} change={status => {
-          const owner = getCurrentCustomer()?.email
           setData(previous => ({ ...previous, reservations: previous.reservations.map(entry =>
-            entry.reservationId === row.reservationId && entry.userId === owner ? { ...entry, status } : entry) }))
+            entry.reservationId === row.reservationId ? { ...entry, status } : entry) }))
         }} />
       </li>)}</ul>
-    </section>
+    </section>}
   </>
 }
 
 export function AdminCustomers() {
   const { getCustomers, myBookings, setData } = useShop()
   const { history } = useCart()
-  const { getCurrentCustomer } = useAuth()
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState("All")
-  const rows = getCustomers().filter(row => row.email === getCurrentCustomer()?.email &&
+  const rows = getCustomers().filter(row =>
     (filter === "All" || row.active === (filter === "Active")) &&
     `${row.firstName} ${row.lastName} ${row.email}`.toLowerCase().includes(query.trim().toLowerCase()))
   return <section className="cafe-panel"><h2>Customers</h2><div className="cafe-toolbar">
@@ -151,7 +161,7 @@ export function AdminCustomers() {
     <label>Status<select value={filter} onChange={event => setFilter(event.target.value)}><option>All</option><option>Active</option><option>Inactive</option></select></label></div>
     {!rows.length && <p>No matching customers.</p>}
     <ul className="cafe-records">{rows.map(row => <li key={row.email}><div><strong>{row.firstName} {row.lastName}</strong>
-      <p>{row.email} · {row.role} · {row.active ? "Active" : "Inactive"}</p><p>{history.length} orders · {myBookings.length} bookings</p></div>
+      <p>{row.email} · {row.role} · {row.active ? "Active" : "Inactive"}</p><p>{history.filter(order => order.userId === row.email).length} orders · {myBookings.filter(booking => booking.userId === row.email).length} bookings</p></div>
       <button className="cafe-button secondary" onClick={() => setData(previous => ({
         ...previous, inactiveAccounts: row.active ? [...previous.inactiveAccounts, row.email] : previous.inactiveAccounts.filter(email => email !== row.email),
       }))}>{row.active ? "Simulate deactivation" : "Simulate activation"}</button>

@@ -1,8 +1,10 @@
+import { useLanguage } from "../context/LanguageContext"
 import { useState } from "react"
 import { COUPON_POINTS, useCart } from "../context/CartContext"
 import { useShop } from "../context/ShopContext"
 import { BookingList } from "./Booking"
 import { ReservationList } from "./TableReservations"
+import { PageIntro } from "./ShopUI"
 import { Mail, Edit3, Check, X, Star, Ticket, ShoppingBag, TrendingUp } from "lucide-react"
 
 interface ProfileDetails {
@@ -31,6 +33,7 @@ function readProfileDetails(): ProfileDetails {
 }
 
 function Profile() {
+  const { t } = useLanguage()
   const { points, coupons, history, loyaltyTransactions } = useCart()
   const { data, myBookings, myReservations } = useShop()
 
@@ -58,7 +61,7 @@ function Profile() {
     setTimeout(() => setSaved(false), 2000)
   }
 
-  const totalSpent = history.reduce((s, o) => s + o.total, 0)
+  const totalSpent = history.reduce((sum, order) => sum + (order.payment?.status === "Paid" ? order.payment.amount : !order.payment ? order.total : 0), 0)
   const availableCoupons = coupons.filter(c => !c.used)
   const progressPoints = points % COUPON_POINTS
   const pointsToNext = COUPON_POINTS - progressPoints
@@ -72,18 +75,17 @@ function Profile() {
   }
 
   return (
-    <div style={{ minHeight: "100%", background: "#fdf6f4", padding: 32, fontFamily: "sans-serif" }}>
+    <div className="cafe-page cafe-profile">
 
-      <h1 style={{ fontSize: 26, fontWeight: 500, color: "#3d1f1a", margin: "0 0 6px" }}>My Profile</h1>
-      <p style={{ fontSize: 14, color: "#b08070", margin: "0 0 28px" }}>Manage your account and view your activity</p>
+      <PageIntro title={t("My Profile")}>{t("Manage your account, loyalty and activity.")}</PageIntro>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, alignItems: "start" }}>
+      <div className="profile-grid">
 
         {/* LEFT — Account info */}
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
 
           {/* Avatar + name card */}
-    <div className="cafe-profile" style={{
+          <div className="profile-identity" style={{
             background: "#fff", border: "0.5px solid #f0d8d2",
             borderRadius: 16, padding: "24px 20px",
           }}>
@@ -112,7 +114,7 @@ function Profile() {
             {editing ? (
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 <div>
-                  <label htmlFor="profile-first-name" style={{ fontSize: 12, color: "#b08070", display: "block", marginBottom: 4 }}>First name</label>
+                  <label htmlFor="profile-first-name" style={{ fontSize: 12, color: "#b08070", display: "block", marginBottom: 4 }}>{t("First name")}</label>
                   <input
                     id="profile-first-name"
                     style={inputStyle}
@@ -121,7 +123,7 @@ function Profile() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="profile-last-name" style={{ fontSize: 12, color: "#b08070", display: "block", marginBottom: 4 }}>Last name</label>
+                  <label htmlFor="profile-last-name" style={{ fontSize: 12, color: "#b08070", display: "block", marginBottom: 4 }}>{t("Last name")}</label>
                   <input
                     id="profile-last-name"
                     style={inputStyle}
@@ -136,7 +138,7 @@ function Profile() {
                     fontSize: 13, cursor: "pointer",
                     display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
                   }}>
-                    <Check size={13} color="#f5e6e0" /> Save
+                    <Check size={13} color="#f5e6e0" /> {t("Save")}
                   </button>
                   <button onClick={() => { setEditing(false); setForm({ firstName: user.firstName, lastName: user.lastName }) }} style={{
                     flex: 1, padding: "8px 0", background: "transparent",
@@ -144,7 +146,7 @@ function Profile() {
                     fontSize: 13, cursor: "pointer",
                     display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
                   }}>
-                    <X size={13} /> Cancel
+                    <X size={13} /> {t("Cancel")}
                   </button>
                 </div>
               </div>
@@ -154,7 +156,7 @@ function Profile() {
                   {user.firstName} {user.lastName}
                 </p>
                 <p style={{ fontSize: 13, color: "#b08070", textAlign: "center", margin: "0 0 16px",
-                  display: "flex", alignItems: "center", justifyContent: "center", gap: 5 }}>
+                  display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: 5 }}>
                   <Mail size={12} color="#b08070" /> {user.email}
                 </p>
                 <button onClick={() => setEditing(true)} style={{
@@ -208,6 +210,8 @@ function Profile() {
             </p>
           </div>
 
+          <h2 id="my-coupons">{t("My Coupons")}</h2>
+          {!availableCoupons.length && <p>No available coupons yet.</p>}
           {/* Available coupons */}
           {availableCoupons.length > 0 && (
             <div style={{ background: "#fff", border: "0.5px solid #f0d8d2", borderRadius: 12, padding: "16px 18px" }}>
@@ -235,7 +239,7 @@ function Profile() {
         <div style={{ background: "#fff", border: "0.5px solid #f0d8d2", borderRadius: 16, padding: "20px" }}>
           <p style={{ fontSize: 15, fontWeight: 500, color: "#3d1f1a", margin: "0 0 16px",
             display: "flex", alignItems: "center", gap: 7 }}>
-            <ShoppingBag size={16} color="#c97b63" /> Order history
+            <ShoppingBag size={16} color="#c97b63" /> {t("Order history")}
           </p>
 
           {history.length === 0 ? (
@@ -250,7 +254,7 @@ function Profile() {
                   border: "0.5px solid #f0d8d2", borderRadius: 12, padding: "14px 16px",
                 }}>
                   {/* Order header */}
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
                     <div>
                       <p style={{ fontSize: 12, fontWeight: 500, color: "#3d1f1a", margin: "0 0 2px" }}>{order.id}</p>
                       <p style={{ fontSize: 11, color: "#b08070", margin: 0 }}>{order.date.includes("T") ? new Date(order.date).toLocaleString() : order.date}</p>

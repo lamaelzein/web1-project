@@ -1,13 +1,15 @@
+import { useLanguage } from "../context/LanguageContext"
 import { BusinessDetails } from "./ShopUI"
 import coffee from "../assets/coffee1.jpg"
 import activities from "../assets/activities.jpg"
 import reading from "../assets/reading.jpg"
 
 export default function About() {
+  const { t } = useLanguage()
   return <div className="cafe-page">
     <section className="cafe-hero">
       <img src={coffee} alt="Coffee at Soukoun" />
-      <div><span className="cafe-eyebrow">Our story</span><h1>About Soukoun</h1>
+      <div><span className="cafe-eyebrow">{t("Our story")}</span><h1>{t("About Soukoun")}</h1>
         <p>Soukoun was born from a simple idea — every girl deserves a quiet, beautiful space to breathe, create, and enjoy. We built this café as a sanctuary away from the noise.</p>
         <p>From handcrafted drinks to cozy activities, everything here is designed with care, warmth, and a touch of magic.</p>
       </div>
@@ -28,5 +30,13 @@ export default function About() {
       </ul>
     </section>
     <BusinessDetails />
+    <section className="cafe-panel" id="photo-credits"><h2>{t("Photo credits")}</h2>
+      <p>The following photographs illustrate menu items. The original files are stored locally and cropped in the card layouts.</p>
+      <ul>
+        <li><a href="https://commons.wikimedia.org/wiki/File:Creamy_Matcha_Latte.jpg">Creamy Matcha Latte</a> by Cali2025 · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a></li>
+        <li><a href="https://commons.wikimedia.org/wiki/File:Pancakes_with_Berries_(Unsplash).jpg">Pancakes with Berries</a> by Herson Rodriguez · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a></li>
+        <li><a href="https://commons.wikimedia.org/wiki/File:A_slice_of_tiramisu_cake.jpg">A slice of tiramisu cake</a> by Fitrah 9131 · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></li>
+      </ul>
+    </section>
   </div>
 }

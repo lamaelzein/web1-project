@@ -126,34 +126,19 @@ body {
 .cafe-menu .cafe-tag { display: table; margin-block: 6px; }
 .cafe-menu small { display: block; margin-top: 4px; color: #75534c; }
 .cafe-profile { max-width: 1280px; margin-inline: auto; overflow-wrap: anywhere; }
-.cafe-mobile-nav { display: none; }
-.cafe-preview-link { display: block; color: #f4d1c3; text-decoration: underline; text-underline-offset: 3px; padding: 10px; }
 .admin-shell { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100dvh; background: #fdf6f4; }
 .admin-shell > aside { background: #2d1a1a; color: #f7e5de; padding: 16px; }
-.admin-brand { display: flex; align-items: center; gap: 8px; padding: 10px; font: 1.4rem "Playfair Display", Georgia, serif; }
 .admin-shell nav { display: grid; gap: 3px; margin-block: 12px; }
 .admin-shell nav a { display: flex; gap: 8px; align-items: center; padding: 8px; border-radius: 8px; font: .9rem system-ui, sans-serif; }
 .admin-shell nav a:hover, .admin-shell nav a.active { background: #623c33; }
 .admin-content > .cafe-panel { margin-block: 14px; }
-.admin-metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr)); }
-.admin-metrics h2 { font-size: 1rem; }
-.admin-metrics p { font-size: 1.5rem; font-weight: 700; }
-.admin-sale { display: grid; grid-template-columns: minmax(65px, auto) minmax(20px, 1fr) auto; gap: 8px; align-items: center; }
-.admin-sale meter { width: 100%; accent-color: #a55c48; }
 .cafe-editor { padding: 12px; border-radius: 12px; background: #f9eee7; }
 .cafe-editor input[type="checkbox"] { width: 20px; height: 20px; accent-color: #9c5848; }
 @media (max-width: 740px) {
-  .cafe-shell { flex-direction: column; height: 100dvh !important; }
-  .cafe-shell > aside { width: 100% !important; max-height: 58dvh; }
-  .cafe-shell > aside > nav { flex: 0 1 auto !important; }
-  .cafe-shell[data-nav-open="false"] > aside > :is(nav, div:last-child) { display: none !important; }
-  .cafe-mobile-nav { display: grid; place-items: center; color: #f7e5de; width: 38px; min-height: 38px; cursor: pointer; }
   .cafe-hero { grid-template-columns: 1fr; }
   .cafe-hero > img { min-height: 0; height: clamp(150px, 47vw, 290px); }
   .admin-shell { grid-template-columns: minmax(0, 1fr); }
   .admin-shell nav { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); }
-  .cafe-profile { padding-inline: 14px !important; }
-  .cafe-profile > div[style*="grid"] { grid-template-columns: minmax(0, 1fr) !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cafe-card, .cafe-button, .cafe-icon { transition: none; }

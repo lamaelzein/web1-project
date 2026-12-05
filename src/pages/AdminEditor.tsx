@@ -10,16 +10,18 @@ export interface Field {
   min?: number
 }
 
-export function Editor<T>({ title, rows, fields, onSave, defaults, add = true }: {
-  title: string; fields: Field[]; defaults?: Values; add?: boolean
+export function Editor<T>({ title, rows, fields, onSave, defaults, add = true, startAdding = false }: {
+  title: string; fields: Field[]; defaults?: Values; add?: boolean; startAdding?: boolean
   rows: { id: number; record: T; title: string; detail?: string; values: Values }[]
   onSave: (values: Values, previous?: T) => string | void
 }) {
-  const [selected, select] = useState<number | "new" | null>(null)
+  const [selected, select] = useState<number | "new" | null>(startAdding ? "new" : null)
   const [search, setSearch] = useState("")
   const [error, setError] = useState("")
   const [image, setImage] = useState("")
   const [reading, setReading] = useState(false)
+  const [sort, setSort] = useState<"asc" | "desc" | null>(null)
+  const [notice, setNotice] = useState("")
   const current = rows.find(row => row.id === selected)
   const initial = current?.values ?? defaults ?? {}
   function open(value: typeof selected) { select(value); setError(""); setImage("") }
@@ -36,11 +38,13 @@ export function Editor<T>({ title, rows, fields, onSave, defaults, add = true }:
     }
     const message = onSave(values, current?.record)
     if (message) setError(message)
-    else open(null)
+    else { open(null); setNotice(current ? "Changes saved." : "Record added.") }
   }
   const visible = rows.filter(row => `${row.title} ${row.detail ?? ""}`.toLowerCase().includes(search.trim().toLowerCase()))
+  if (sort) visible.sort((first, second) => first.title.localeCompare(second.title) * (sort === "asc" ? 1 : -1))
   return <section className="cafe-panel">
     <h2>{title}</h2>
+    {notice && <p className="cafe-success" role="status">{notice}</p>}
     <div className="cafe-toolbar"><label>Search {title.toLowerCase()}<input type="search" value={search} onChange={event => setSearch(event.target.value)} /></label>
     {add && <button className="cafe-button" onClick={() => open("new")}>Add</button>}</div>
     {selected !== null && <form className="cafe-form cafe-editor" key={selected} onSubmit={submit}>
@@ -67,8 +71,14 @@ export function Editor<T>({ title, rows, fields, onSave, defaults, add = true }:
       <div className="cafe-toolbar"><button className="cafe-button" disabled={reading}>Save</button>
       <button type="button" className="cafe-button secondary" onClick={() => open(null)}>Cancel</button></div>
     </form>}
-    <ul className="cafe-records">{visible.map(row => <li key={row.id}><div><strong>{row.title}</strong><p>{row.detail}</p></div>
-      <button className="cafe-button secondary" onClick={() => open(row.id)}>Edit</button></li>)}</ul>
+    {visible.length > 0 && <div className="admin-table-scroll" tabIndex={0} role="region" aria-label={`${title} table`}>
+      <table><thead><tr><th scope="col" aria-sort={sort === "asc" ? "ascending" : sort === "desc" ? "descending" : "none"}>
+        <button type="button" onClick={() => setSort(sort === "asc" ? "desc" : "asc")}>Record ↕</button>
+      </th><th scope="col">Details</th><th scope="col">Action</th></tr></thead>
+      <tbody>{visible.map(row => <tr key={row.id}><th scope="row">{row.title}</th><td>{row.detail || "—"}</td>
+        <td><button className="cafe-button secondary" onClick={() => open(row.id)} aria-label={`Edit ${row.title}`}>Edit</button></td>
+      </tr>)}</tbody></table>
+    </div>}
     {!visible.length && <p>No matching records.</p>}
   </section>
 }

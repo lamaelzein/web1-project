@@ -1,7 +1,10 @@
+import { useLanguage } from "../context/LanguageContext"
 import { useState } from "react"
+import { useSearchParams } from "react-router-dom"
 import { useCart } from "../context/CartContext"
 import { useFavorites } from "../context/FavoritesContext"
 import { useShop } from "../context/ShopContext"
+import { useAccountAccess } from "../layouts/AccessPrompt"
 import ProductReviews, { ProductRating } from "./ProductReviews"
 import { Coffee, UtensilsCrossed, Cake, Sparkles, ShoppingBag, Plus, Minus, Heart } from "lucide-react"
 
@@ -17,10 +20,13 @@ const filterIcons: Record<number, React.ReactNode> = {
 type Toast = { id: number; name: string; image: string }
 
 function Menu() {
+  const { t } = useLanguage()
   const { addToCart, removeFromCart, updateQuantity, cart } = useCart()
   const { isFavorite, toggleFavorite } = useFavorites()
+  const requireAccount = useAccountAccess()
   const { data } = useShop()
-  const [active, setActive] = useState(0)
+  const [params] = useSearchParams()
+  const [active, setActive] = useState(() => Number(params.get("category")) || 0)
   const [query, setQuery] = useState("")
   const [collection, setCollection] = useState("All")
   const [toasts, setToasts] = useState<Toast[]>([])
@@ -29,7 +35,7 @@ function Menu() {
   const filtered = data.products.filter(item =>
     (active === 0 || item.categoryId === active) &&
     (collection === "All" || item.featured === collection) &&
-    item.name.toLowerCase().includes(query.trim().toLowerCase()))
+    [item.name, t(item.name)].some(name => name.toLowerCase().includes(query.trim().toLowerCase())))
   const categories = [
     { value: 0, label: "All", icon: <Sparkles size={14} /> },
     ...data.menuCategories.map(category => ({
@@ -65,13 +71,13 @@ function Menu() {
       {reviewProduct && <ProductReviews item={reviewProduct} onClose={() => setReviewProduct(null)} />}
 
       {/* Toast container — top right, large */}
-      <div style={{
+      <div className="menu-toast-stack" role="status" aria-live="polite" style={{
         position: "fixed", top: 24, right: 24,
         display: "flex", flexDirection: "column", gap: 10,
         zIndex: 1000,
       }}>
-        {toasts.map(t => (
-          <div key={t.id} style={{
+        {toasts.map(toast => (
+          <div key={toast.id} className="menu-toast" style={{
             background: "#fff",
             border: "0.5px solid #f0d8d2",
             borderRadius: 16,
@@ -84,17 +90,17 @@ function Menu() {
             minWidth: 300,
           }}>
             <img
-              src={t.image}
-              alt={t.name}
+              src={toast.image}
+              alt={t(toast.name)}
               style={{ width: 56, height: 56, borderRadius: 12, objectFit: "cover", flexShrink: 0 }}
             />
             <div style={{ flex: 1 }}>
               <p style={{ fontSize: 14, fontWeight: 500, color: "#3d1f1a", margin: "0 0 4px" }}>
-                {t.name}
+                {t(toast.name)}
               </p>
               <p style={{ fontSize: 12, color: "#b08070", margin: 0, display: "flex", alignItems: "center", gap: 5 }}>
                 <ShoppingBag size={11} color="#c97b63" />
-                Added to cart
+                {t("Added to cart")}
               </p>
             </div>
             <div style={{
@@ -117,9 +123,9 @@ function Menu() {
 
       {/* Header */}
       <header className="cafe-intro"><h1>
-        Our Menu
+        {t("Our Menu")}
       </h1>
-      <p>Handcrafted drinks, comforting bites and something sweet.</p></header>
+      <p>{t("Handcrafted drinks, comforting bites and something sweet.")}</p></header>
 
       {collection === "All" && !query.trim() && active === 0 && (
         <div className="cafe-grid cafe-details">
@@ -136,9 +142,9 @@ function Menu() {
       )}
 
       <div className="cafe-toolbar">
-        <label>Search products<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>
-        <label>Collection<select value={collection} onChange={event => setCollection(event.target.value)}>
-          <option value="All">All products</option><option value="Recommended">Recommended</option><option value="Bestseller">Bestsellers</option>
+        <label>{t("Search products")}<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>
+        <label>{t("Collection")}<select value={collection} onChange={event => setCollection(event.target.value)}>
+          <option value="All">{t("All products")}</option><option value="Recommended">{t("Recommended")}</option><option value="Bestseller">{t("Bestsellers")}</option>
         </select></label>
       </div>
 
@@ -160,7 +166,7 @@ function Menu() {
             }}
           >
             {icon}
-            {label}
+            {t(label)}
           </button>
         ))}
       </div>
@@ -178,6 +184,7 @@ function Menu() {
           return (
             <div
               key={item.id}
+              className="menu-item-card"
               style={{
                 background: "#fff", borderRadius: 16,
                 overflow: "hidden", border: "0.5px solid #f0d8d2",
@@ -187,8 +194,9 @@ function Menu() {
               onMouseLeave={e => (e.currentTarget.style.transform = "translateY(0)")}
             >
               {/* Image + badge */}
-              <div style={{ position: "relative" }}>
+              <div className="menu-image-wrap" style={{ position: "relative" }}>
                 <img
+                  className="menu-item-photo"
                   src={item.image}
                   alt={item.sampleImage ? "Illustrative product photo" : item.name}
                   loading="lazy"
@@ -197,9 +205,9 @@ function Menu() {
                 <button
                   type="button"
                   className="favorites-heart"
-                  aria-label={`Favorite ${item.name}`}
+                  aria-label={`Favorite ${t(item.name)}`}
                   aria-pressed={saved}
-                  onClick={() => toggleFavorite(item.id)}
+                  onClick={() => { if (requireAccount("save your favorites")) toggleFavorite(item.id) }}
                 >
                   <Heart size={20} aria-hidden="true" />
                 </button>
@@ -219,29 +227,30 @@ function Menu() {
 
               <div style={{ padding: "16px 18px" }}>
                 <h2 style={{ fontSize: 16, fontWeight: 500, color: "#3d1f1a", margin: "0 0 4px" }}>
-                  {item.name}
+                  {t(item.name)}
                 </h2>
                 <ProductRating menuItemId={item.id} />
-                <p className="cafe-tag">{item.available === false ? "Unavailable" : "Available"}</p>
-                {item.description && <p>{item.description}</p>}
-                {item.sampleImage && <small>Illustrative photo</small>}
+                <p className="cafe-tag">{item.available === false ? t("Unavailable") : t("Available")}</p>
+                {item.description && <p>{t(item.description)}</p>}
+                {item.sampleImage && <small>{t("Illustrative photo")}</small>}
                 <button
                   type="button"
                   className="product-review-trigger"
                   aria-haspopup="dialog"
-                  aria-label={`Reviews for ${item.name}`}
+                  aria-label={`Reviews for ${t(item.name)}`}
                   onClick={() => setReviewProduct(item)}
                 >
-                  Reviews
+                  {t("Reviews")}
                 </button>
                 <p style={{ fontSize: 13, color: "#b08070", margin: "0 0 14px" }}>
-                  {item.price.toFixed(2)} $
+                  ${item.price.toFixed(2)} USD
                 </p>
 
                 {/* Add to cart button OR quantity control */}
                 {qty === 0 ? (
                   <button
                     disabled={item.available === false}
+                    aria-label={`Add ${t(item.name)} to cart`}
                     onClick={() => handleAdd(item)}
                     style={{
                       width: "100%", padding: "9px 0",
@@ -256,7 +265,7 @@ function Menu() {
                     onMouseLeave={e => (e.currentTarget.style.background = "#2d1a1a")}
                   >
                     <ShoppingBag size={13} color="#f5e6e0" />
-                    Add to cart
+                    {t("Add to cart")}
                   </button>
                 ) : (
                   <div style={{
@@ -268,6 +277,7 @@ function Menu() {
                     height: 38,
                   }}>
                     <button
+                      aria-label={`Decrease ${t(item.name)} quantity`}
                       onClick={() => handleDecrease(item)}
                       style={{
                         width: 44, height: "100%",
@@ -283,6 +293,7 @@ function Menu() {
                     </span>
                     <button
                       disabled={item.available === false}
+                      aria-label={`Increase ${t(item.name)} quantity`}
                       onClick={() => handleIncrease(item)}
                       style={{
                         width: 44, height: "100%",

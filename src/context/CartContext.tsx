@@ -1,5 +1,6 @@
 import { createContext, useContext, useRef, useState, type ReactNode } from "react"
 import type { Status } from "../data/shopData"
+import { useAuth } from "./AuthContext"
 
 export interface CartItem {
   id: number
@@ -17,6 +18,7 @@ export interface Coupon {
   value: number
   used: boolean
   createdAt: string
+  active?: boolean
 }
 
 export type PaymentMethod = "Cash" | "Simulated card"
@@ -36,9 +38,10 @@ export interface OrderHistory {
   payment?: Payment
   subtotal?: number
   discount?: number
+  userId?: string
 }
 
-interface AccountData {
+export interface AccountData {
   cart: CartItem[]
   history: OrderHistory[]
   coupons: Coupon[]
@@ -93,29 +96,46 @@ function awardLoyalty(order: OrderHistory, account: AccountData) {
     history: account.history.map(row => row.id === order.id ? { ...row, pointsEarned: earned } : row) }
 }
 
-function useCartState() {
-  const [account, setAccount] = useState(() => ({ email: currentEmail(), data: readAccount(currentEmail()) }))
+function useCartState(mockData?: AccountData) {
+  const { isLoggedIn } = useAuth()
+  const [account, setAccount] = useState(() => ({ email: currentEmail(), data: mockData ?? readAccount(currentEmail()) }))
   const latest = useRef(account)
+  const [guest, setGuest] = useState(empty)
+  const guestCart = useRef(guest)
 
   function loadUserData(email: string) {
-    const next = { email, data: readAccount(email) }
+    const data = readAccount(email)
+    for (const item of guestCart.current.cart) {
+      const match = data.cart.find(row => row.id === item.id && !row.bookingId)
+      data.cart = match ? data.cart.map(row => row === match ? { ...row, quantity: row.quantity + item.quantity } : row)
+        : [...data.cart, item]
+    }
+    const next = { email, data }
     latest.current = next
     setAccount(next)
+    guestCart.current = empty()
+    setGuest(guestCart.current)
+    writeAccount(email, data)
   }
 
   function commit(change: (data: AccountData) => AccountData) {
     const email = currentEmail()
-    if (!email || email !== latest.current.email) return
+    if (!mockData && !email) {
+      guestCart.current = change(guestCart.current)
+      setGuest(guestCart.current)
+      return
+    }
+    if (!mockData && email !== latest.current.email) return
     const data = change(latest.current.data)
     if (data === latest.current.data) return
     const next = { email, data }
     latest.current = next
     setAccount(next)
-    writeAccount(email, data)
+    if (!mockData) writeAccount(email, data)
   }
 
   function addToCart(item: Omit<CartItem, "quantity">) {
-    if (!Number.isFinite(item.price) || item.price < 0) return
+    if (!Number.isFinite(item.price) || item.price < 0 || (item.bookingId && !currentEmail() && !mockData)) return
     commit(data => {
       const existing = data.cart.find(row => row.id === item.id)
       if (existing?.bookingId) return data
@@ -145,10 +165,11 @@ function useCartState() {
 
   function checkout(couponCode?: string, method: PaymentMethod = "Cash") {
     const { data, email } = latest.current
-    if (!data.cart.length || !email || email !== currentEmail()) return { success: false, message: "Your cart is empty." }
+    if (!email || email !== currentEmail()) return { success: false, message: "Sign in to complete checkout." }
+    if (!data.cart.length) return { success: false, message: "Your cart is empty." }
     const subtotal = roundCurrency(data.cart.reduce((sum, row) => sum + row.price * row.quantity, 0))
     if (!Number.isFinite(subtotal) || subtotal < 0) return { success: false, message: "Check the prices in your cart." }
-    const coupon = data.coupons.find(row => row.code === couponCode && !row.used)
+    const coupon = data.coupons.find(row => row.code === couponCode && !row.used && row.active !== false)
     if (couponCode && !coupon) return { success: false, message: "That coupon is invalid or already used." }
     const discount = Math.max(0, Math.min(subtotal, coupon?.value ?? 0))
     const total = roundCurrency(subtotal - discount)
@@ -164,8 +185,18 @@ function useCartState() {
     return { success: true, message: "Order placed. You can follow it in your order history." }
   }
 
+  function savePreviewCoupon(coupon: Coupon) {
+    if (!import.meta.env.DEV || !mockData) return
+    commit(data => ({
+      ...data,
+      coupons: data.coupons.some(row => row.code === coupon.code)
+        ? data.coupons.map(row => row.code === coupon.code && !row.used ? coupon : row)
+        : [...data.coupons, coupon],
+    }))
+  }
+
   function updateOrder(id: string, action: Status | "Receive cash" | "Fail payment" | "Refund payment") {
-    if (!import.meta.env.DEV || !currentEmail() || currentEmail() !== latest.current.email) return false
+    if (!import.meta.env.DEV || !mockData) return false
     const previous = latest.current.data
     const order = previous.history.find(row => row.id === id)
     if (!order?.status || !order.payment || order.status === "Completed" || order.status === "Cancelled") return false
@@ -199,7 +230,7 @@ function useCartState() {
     return true
   }
 
-  const data = currentEmail() === account.email ? account.data : empty()
+  const data = mockData || (isLoggedIn && currentEmail() === account.email) ? account.data : guest
   const loyaltyTransactions: LoyaltyTransaction[] = [
     ...data.history.filter(order => order.pointsEarned > 0).map(order => ({
       id: order.id, orderId: order.id, date: order.completedAt ?? order.date, points: order.pointsEarned,
@@ -207,13 +238,13 @@ function useCartState() {
     ...data.coupons.map(coupon => ({ id: coupon.code, date: coupon.createdAt, points: -COUPON_POINTS })),
   ].sort((first, second) => Date.parse(second.date) - Date.parse(first.date))
 
-  return { ...data, loyaltyTransactions, loadUserData, addToCart, removeFromCart, updateQuantity, clearCart, checkout, updateOrder }
+  return { ...data, loyaltyTransactions, loadUserData, addToCart, removeFromCart, updateQuantity, clearCart, checkout, updateOrder, savePreviewCoupon }
 }
 
 const CartContext = createContext<ReturnType<typeof useCartState> | null>(null)
 
-export function CartProvider({ children }: { children: ReactNode }) {
-  return <CartContext.Provider value={useCartState()}>{children}</CartContext.Provider>
+export function CartProvider({ children, mockData }: { children: ReactNode; mockData?: AccountData }) {
+  return <CartContext.Provider value={useCartState(mockData)}>{children}</CartContext.Provider>
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
