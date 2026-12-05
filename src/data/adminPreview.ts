@@ -7,7 +7,7 @@ import type { Review } from "../context/ReviewsContext"
 const guest = "guest-one@example.test"
 const secondGuest = "guest-two@example.test"
 const croissant = items.find(item => item.id === 1)!
-const latte = items.find(item => item.id === 15)!
+const lemonade = items.find(item => item.id === 34)!
 const session = shopSeed.sessions[0]
 const activity = shopSeed.activities.find(row => row.id === session.activityId)!
 
@@ -27,7 +27,7 @@ export const previewShop: ShopPreview = {
   },
 }
 
-const paid = latte.price * 2 + croissant.price
+const paid = lemonade.price * 2 + croissant.price
 const pending = activity.price * 2
 export const previewCart: AccountData = {
   cart: [], points: 0,
@@ -38,11 +38,11 @@ export const previewCart: AccountData = {
       items: [{ id: 401, name: activity.name, price: pending, quantity: 1, bookingId: 401, participants: 2 }] },
     { id: "DEMO-101", userId: secondGuest, total: paid, pointsEarned: Math.floor(paid) * 5, date: sampleDate(-2),
       status: "Completed", payment: { method: "Simulated card", status: "Paid", amount: paid },
-      items: [{ ...latte, quantity: 2 }, { ...croissant, quantity: 1 }] },
+      items: [{ ...lemonade, quantity: 2 }, { ...croissant, quantity: 1 }] },
   ],
 }
 
 export const previewReviews: Review[] = [
-  { reviewId: 1, userId: secondGuest, customerName: "Demo Guest Two", menuItemId: latte.id,
+  { reviewId: 1, userId: secondGuest, customerName: "Demo Guest Two", menuItemId: lemonade.id,
     createdAt: sampleDate(-2), rating: 5, comment: "Example review for practicing moderation in the demo." },
 ]

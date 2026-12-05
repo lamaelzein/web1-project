@@ -38,7 +38,10 @@ export default function Cart() {
     if (!requireAccount("complete checkout")) return
     if (lastSubmittedCart.current === cart) return
     const invalid = cart.some(item => {
-      if (!item.bookingId) return data.products.find(product => product.id === item.id)?.available === false
+      if (!item.bookingId) {
+        const product = data.products.find(row => row.id === item.id)
+        return !product || product.available === false
+      }
       const booking = myBookings.find(row => row.id === item.bookingId)
       const session = data.sessions.find(row => row.id === booking?.sessionId)
       return !booking || booking.status !== "Pending" || !session || session.cancelled || Date.parse(session.startAt) <= Date.now()
